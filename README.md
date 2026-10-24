@@ -62,5 +62,5 @@ npm run check      # astro check 类型检查
 ## 部署
 
 - `dist/` 为纯静态产物，任意静态服务器可用；nginx 注意给 `.mjs` 配 `application/javascript`。
-- 已配置 GitHub Pages 部署（`.github/workflows/pages.yml`）：`astro.config.mjs` 里 `base: '/kaoyan-math-lab'`，站点地址 `https://hwj123hwj.github.io/kaoyan-math-lab/`。站内链接全部跟随 `BASE_URL`，改仓库名/子路径时同步改 base 即可。
+- 已配置 GitHub Pages 部署（`.github/workflows/pages.yml`）：`astro.config.mjs` 里 `base: '/kaoyan-math-lab'`，站点地址 `https://nightgopher.github.io/kaoyan-math-lab/`。站内链接全部跟随 `BASE_URL`，改仓库名/子路径时同步改 base 即可。
 - 尚未配置 Git 远端；需要上线时再建远端并推送。
