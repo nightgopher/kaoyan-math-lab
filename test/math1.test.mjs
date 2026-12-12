@@ -61,3 +61,62 @@ test('倒计时、空白与零、分数、未交卷、重复勾选、未作答�
   a.answers[16]='纸上作答';
   assert.equal(points(a,16,NaN,[2,2,3,3]),5);
 });
+
+import { drills } from '../src/data/math1-drills.ts';
+import { gradeDrill, delay, outcome, plan, verified, independentPoints } from '../src/lib/math1-score.ts';
+
+test('20 组原创分步笔算与复测各不重复，公式可渲染，数值可核对',()=>{
+  const stems=new Set([...diagnostic,...topics.map(t=>t.exercise),...papers.flatMap(p=>[...p.choices,...p.blanks,...p.written])].map(q=>q.stem));
+  assert.equal(drills.length,topics.length);
+  for(const [a,b] of drills) {
+    assert.ok(a.fields.length>=2);
+    assert.equal(b.fields.length,1);
+    for(const q of [a,b]) {
+      assert.ok(!stems.has(q.stem));
+      stems.add(q.stem);
+      assert.ok(q.first && q.solution.length>1);
+      JSON.stringify(q,(_,v)=>{
+        if(typeof v==='string'){
+          assert.equal(v.split('$').length%2,1);
+          assert.ok(!tex(v).includes('katex-error'));
+        }
+        return v;
+      });
+      const r={opened:1,inputs:q.fields.map(([,v])=>String(v))};
+      gradeDrill(r,q.fields.map(([,v])=>v),100);
+      assert.equal(r.correct,true);
+    }
+  }
+});
+
+test('复测一小时后开放，空值不消耗首答，提示、看解析、订正不算独立',()=>{
+  const a={inputs:['9/2',''],opened:1};
+  const r={'0-0':a};
+  gradeDrill(a,[4.5,2.25],10);
+  assert.equal(a.missed,undefined);
+  a.inputs[1]='9/4';
+  gradeDrill(a,[4.5,2.25],20);
+  assert.equal(plan(r,0,19+delay).phase,0);
+  assert.equal(plan(r,0,20+delay).phase,1);
+  const b={inputs:['-8/3'],opened:20+delay};
+  r['0-1']=b;
+  gradeDrill(b,[-8/3],30+delay);
+  assert.ok(verified(r,0));
+  for(const prop of ['hint','revealed','missed']){
+    r['0-1']={...b,[prop]:true};
+    assert.equal(verified(r,0),false);
+  }
+  const c={inputs:['-8/2'],opened:20+delay};
+  gradeDrill(c,[-8/3],30+delay);
+  c.inputs=['-8/3'];
+  gradeDrill(c,[-8/3],40+delay);
+  assert.equal(outcome(c),'订正后答对');
+  assert.equal(outcome({...c,hint:true}),'提示后答对');
+  assert.equal(outcome({...c,revealed:true}),'看解析后答对');
+});
+test('独立得分按自标整题扣除，兼容旧答卷',()=>{
+  const a=begin();
+  assert.equal(independentPoints(a,[5,0,9]),14);
+  a.assisted={0:true,1:true,2:false};
+  assert.equal(independentPoints(a,[5,0,9]),9);
+});

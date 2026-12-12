@@ -1,4 +1,5 @@
 ---
+import { drills } from '../data/math1-drills';
 import Base from '../layouts/Base.astro';
 import { papers, topics, diagnostic, guided, subjects, subjectGoals } from '../data/math1';
 import { tex } from '../lib/tex';
@@ -7,7 +8,7 @@ import '../styles/math1.css';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const day = [
   ['30 分钟','先测三科基础','每科 4 题，找到需要先补的知识点。','诊断','diag'],
-  ['210 分钟','按错因补课','高数 90 分钟，线代和概率统计各 60 分钟。先重算例题，再独立做变式。每科留 15 分钟练大题。','专题','learn'],
+  ['210 分钟','按错因补课','高数 90 分钟，线代和概率统计各 60 分钟。错题先学例题、再填关键步骤。每科留 15 分钟练大题，间隔一小时后做变式。','专题','learn'],
   ['180 分钟','独立做一套卷','留 75 分钟做选择填空，95 分钟写大题，最后 10 分钟检查。','选卷','exam'],
   ['60 分钟','核分与重算','先看大题步骤分，选失分最多的三个知识点，遮住答案再算。','复盘','results'],
 ];
@@ -20,8 +21,8 @@ const all = [...diagnostic, ...topics.map(t=>t.exercise)];
       <a href={base+'sprint/'}>高数精讲 ↗</a>
     </div>
     <nav id="m-tabs" aria-label="学习阶段">
-      {['路线','诊断','专题','大题带练','限时卷','复盘'].map((name,i)=>
-        <button data-view={['home','diag','learn','coach','exam','results'][i]}>{name}</button>)}
+      {['路线','诊断','专题','笔算','大题带练','限时卷','复盘'].map((name,i)=>
+        <button data-view={['home','diag','learn','drill','coach','exam','results'][i]}>{name}</button>)}
     </nav>
     <p id="m-notice" role="status" hidden></p>
     <div id="m-main" tabindex="-1">
@@ -38,11 +39,15 @@ const all = [...diagnostic, ...topics.map(t=>t.exercise)];
             <div><strong>个人目标</strong><strong>100 / 150 分</strong></div>
           </div>
         </div>
+        <div id="m-recommend"></div>
         <h2>今天怎么分配 8 小时</h2>
         <p>按本卷分科，建议高数争取 54 分、线代 23 分、概率统计 23 分。休息时间另计。</p>
         {day.map(([time,name,note,action,view])=>
           <div class="dayline"><b>{time}</b><div><strong>{name}</strong><p>{note}</p></div><button class="button" data-view={view}>{action} →</button></div>)}
         <button class="button" data-view="coach">大题不会起笔？跟练 6 道 →</button>
+        <details><summary>100 分达标后，怎样加练到 120 分？</summary>
+          <p>用没看过的卷子再测。选择对 9 题拿 45 分，填空对 5 题拿 25 分，大题争取 50 分。先看复盘里哪类题丢分最多，再决定多拿哪 20 分。重做同一套卷只用来订正。</p>
+        </details>
         <details><summary>大题的 40 分可以怎么拆？</summary>
           <p>第 17 至 22 题可依次争取 8、6、6、4、8、8 分。不会算到底，也先写出适用条件、关键等式和积分范围。各题实际给分以考试阅卷为准。</p>
           <p>训练卷型参考<a href="https://pages.rosmontis.love/exam-paper/math-1/MA-EX-26/" target="_blank" rel="noreferrer">2026 年数学一试题整理</a>。本站使用原创练习，难度未经真题等值校准。留出一天只能集中练习部分题型。</p>
@@ -50,6 +55,7 @@ const all = [...diagnostic, ...topics.map(t=>t.exercise)];
       </section>
       <section id="m-diag" hidden></section>
       <section id="m-learn" hidden></section>
+      <section id="m-drill" hidden></section>
       <section id="m-coach" hidden>
         <h2>先动笔，再展开每一步</h2>
         <p>每科先挑一道。在纸上写完当前步骤后，点开提示核对推导。合上答案，从第一行重新写一遍。</p>
@@ -89,6 +95,34 @@ const all = [...diagnostic, ...topics.map(t=>t.exercise)];
     </div>
     <div class="explain" hidden><p set:html={tex(q.solution)}/></div>
   </template>)}
+  {drills.flat().map((d,index)=>
+    <template data-drill={index}>
+      <p class="m-stem" set:html={tex(d.stem)}/>
+      <div class="trap first-line" hidden>
+        <strong>考场第一行</strong>
+        <p set:html={tex(d.first)}/>
+      </div>
+      <form class="step-form">
+        {d.fields.map(([label,answer,correction],i)=>
+          <div class="calc-step">
+            <label for={'step-'+index+'-'+i}>
+              {d.fields.length>1 && <b>第 {i+1} 步　</b>}<span set:html={tex(label)}/>
+            </label>
+            <input class="response" id={'step-'+index+'-'+i} data-answer={answer} maxlength="60" type="text" autocomplete="off" placeholder="整数、小数或分数"/>
+            <span class="step-error" hidden set:html={tex(correction)}/>
+          </div>)}
+        <div class="m-actions">
+          <button class="button primary" type="submit">核对答案</button>
+          <button class="text-button show-first" type="button">提示第一行</button>
+          <button class="text-button show-work" type="button">不会，看解析</button>
+        </div>
+        <p class="calc-msg" role="status"></p>
+      </form>
+      <div class="explain calc-work" hidden>
+        <strong>对照纸面推导</strong>
+        {d.solution.map(line=><p set:html={tex(line)} />)}
+      </div>
+    </template>)}
   {papers.map(p=><template data-paper={p.id} data-name={p.name}>
     {[...p.choices, ...p.blanks, ...p.written].map(q=>
       <template data-question={q.topic} data-key={'options' in q ? q.answer : 'value' in q ? q.value : ''}>

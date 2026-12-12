@@ -5,6 +5,8 @@ export interface Attempt {
   answers: Record<number, string>;
   marks: Record<number, number[]>;
   reviewed: number[];
+  assisted?: Record<number, boolean>;
+  retake?: boolean;
 }
 
 export function begin(now = Date.now()): Attempt {
@@ -25,7 +27,58 @@ export function numeric(raw: string) {
 export function points(attempt: Attempt, index: number, answer: number, steps: number[]) {
   const input = attempt.answers[index]?.trim();
   if (!input || !attempt.submitted) return 0;
-  if (steps.length)
-    return steps.reduce((sum, p, i) => sum + (attempt.marks[index]?.includes(i) ? p : 0), 0);
+  if (steps.length) return steps.reduce((sum, p, i) => sum + (attempt.marks[index]?.includes(i) ? p : 0), 0);
   return Math.abs(numeric(input) - answer) < 1e-8 ? 5 : 0;
+}
+
+export type DrillResult = {
+  inputs: string[];
+  hint?: boolean;
+  missed?: boolean;
+  revealed?: boolean;
+  correct?: boolean;
+  opened: number;
+  finished?: number;
+};
+export type Practice = Record<string, DrillResult>;
+export const delay = 60 * 60 * 1000;
+
+export function gradeDrill(record: DrillResult, answers: number[], now: number) {
+  const checks = answers.map((v, i) => {
+    const input = numeric(record.inputs[i] ?? '');
+    return !Number.isFinite(input) ? 'invalid' : Math.abs(input - v) < 1e-8 ? 'right' : 'wrong';
+  });
+  if (record.correct || checks.includes('invalid')) return checks;
+  if (checks.includes('wrong')) record.missed = true;
+  else {
+    record.correct = true;
+    record.finished ??= now;
+  }
+  return checks;
+}
+
+export function outcome(r?: DrillResult) {
+  if (!r) return '未开始';
+  if (r.revealed) return r.correct ? '看解析后答对' : '看过解析';
+  if (r.correct) return r.hint ? '提示后答对' : r.missed ? '订正后答对' : '独立一次答对';
+  return r.missed ? '尚未做对' : r.hint ? '已用提示' : '进行中';
+}
+export function plan(records: Practice, topic: number, now: number) {
+  const a = records[topic + '-0'],
+    b = records[topic + '-1'];
+  if (!a?.finished) return { phase: 0, due: 0, label: outcome(a) };
+  const due = a.finished + delay;
+  if (!b && now < due) return { phase: 0, due, label: '等待复测' };
+  if (!b) return { phase: 1, due, label: '可复测' };
+  return { phase: 1, due, label: outcome(b) };
+}
+export function verified(records: Practice, topic: number) {
+  const a = records[topic + '-0'],
+    b = records[topic + '-1'];
+  return (
+    !!a?.finished && !!b?.correct && !b.missed && !b.revealed && !b.hint && b.opened >= a.finished + delay
+  );
+}
+export function independentPoints(a: Attempt, scores: number[]) {
+  return scores.reduce((sum, score, i) => sum + (a.assisted?.[i] ? 0 : score), 0);
 }

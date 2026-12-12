@@ -1,7 +1,21 @@
-import { begin, points, secondsLeft, numeric, type Attempt } from './math1-score';
+import {
+  gradeDrill,
+  verified,
+  outcome,
+  plan,
+  delay,
+  independentPoints,
+  type Practice,
+  begin,
+  points,
+  secondsLeft,
+  numeric,
+  type Attempt,
+} from './math1-score';
 
-type View = 'home' | 'diag' | 'learn' | 'coach' | 'exam' | 'results';
+type View = 'home' | 'diag' | 'learn' | 'drill' | 'coach' | 'exam' | 'results';
 interface State {
+  practice: Practice;
   diag: Record<number, number>;
   learn: Record<number, number>;
   exams: Record<string, Attempt>;
@@ -65,7 +79,15 @@ export function mountMathOne() {
       };
     }),
   }));
-  const state: State = { diag: {}, learn: {}, exams: {}, selected: 'a', lesson: 0, view: 'home' };
+  const state: State = {
+    practice: {},
+    diag: {},
+    learn: {},
+    exams: {},
+    selected: 'a',
+    lesson: 0,
+    view: 'home',
+  };
   const notice = (s: string) => {
     get('notice').hidden = false;
     get('notice').textContent = s;
@@ -91,7 +113,8 @@ export function mountMathOne() {
   };
   const wrongTopics = () =>
     diag.filter((q, i) => state.diag[i] !== undefined && state.diag[i] !== q.answer).map((q) => q.topic);
-  const pending = () => wrongTopics().filter((i) => state.learn[i] !== learn[i].answer);
+  const pending = () =>
+    wrongTopics().filter((i) => state.learn[i] !== learn[i].answer && !verified(state.practice, i));
   const focus = () => {
     get('main').focus({ preventScroll: true });
     if (get('tabs').getBoundingClientRect().top < 0) get('tabs').scrollIntoView({ block: 'start' });
@@ -116,13 +139,16 @@ export function mountMathOne() {
     if (running()) view = 'exam';
     if (view !== 'exam') reviewing = false;
     state.view = view;
-    for (const name of ['home', 'diag', 'learn', 'coach', 'exam', 'results']) get(name).hidden = name !== view;
+    for (const name of ['home', 'diag', 'learn', 'drill', 'coach', 'exam', 'results'])
+      get(name).hidden = name !== view;
     get('tabs')
       .querySelectorAll<HTMLButtonElement>('button')
       .forEach((b) => {
         b.disabled = running() && b.dataset.view !== 'exam';
         b.setAttribute('aria-current', String(b.dataset.view === view));
       });
+    if (view === 'home') recommend();
+    if (view === 'drill') practice();
     if (view === 'diag') diagnostic();
     if (view === 'learn') study();
     if (view === 'exam') {
@@ -213,8 +239,7 @@ export function mountMathOne() {
         el('h2', '三科诊断 · ' + (i + 1) + ' / ' + diag.length),
         el(
           'p',
-          subjects[topics[diag[i].topic].subject].name +
-            ' · 先独立算，不会就选「不会」。本次只定位薄弱点。',
+          subjects[topics[diag[i].topic].subject].name + ' · 先独立算，不会就选「不会」。本次只定位薄弱点。',
           'quiet',
         ),
       );
@@ -232,10 +257,7 @@ export function mountMathOne() {
         );
       return;
     }
-    root.append(
-      el('h2', '先补哪一科？'),
-      el('p', '下列题目只检测基础。每科 4 题，不能据此预测整卷分数。'),
-    );
+    root.append(el('h2', '先补哪一科？'), el('p', '下列题目只检测基础。每科 4 题，不能据此预测整卷分数。'));
     const order = subjects
       .map((s, k) => ({
         name: s.name,
@@ -248,19 +270,28 @@ export function mountMathOne() {
       if (!s.failures.length) row.append(el('span', '基础题全对，转入限时训练。'));
       for (const t of s.failures)
         row.append(
-          btn(topics[t].name + (state.learn[t] === learn[t].answer ? ' ✓' : ' →'), () => openTopic(t)),
+          btn(
+            topics[t].name +
+              (verified(state.practice, t)
+                ? ' · 复测通过'
+                : state.learn[t] === learn[t].answer
+                  ? ' · 已做选择'
+                  : ' →'),
+            () => openTopic(t),
+          ),
         );
       root.append(row);
     }
     if (pending().length)
       root.append(
-        btn(
-          '先补「' + topics[pending()[0]].name + '」',
-          () => openTopic(pending()[0]),
-          'button primary',
-        ),
+        btn('先补「' + topics[pending()[0]].name + '」', () => openTopic(pending()[0]), 'button primary'),
       );
-    else root.append(btn('去做限时卷', () => go('exam'), 'button primary'));
+    else {
+      const next = queue()[0];
+      if (next)
+        root.append(btn('笔算检验 · ' + topics[next.i].name, () => openDrill(next.i), 'button primary'));
+      root.append(btn('去做限时卷', () => go('exam')));
+    }
     root.append(
       btn(
         '重做诊断',
@@ -279,6 +310,9 @@ export function mountMathOne() {
     const root = get('learn');
     const i = state.lesson,
       t = topics[i];
+    // 复测开始后从导航回看同一专题，也属于用过提示。
+    const retest = state.practice[i + '-1'];
+    if (retest && !retest.finished) retest.hint = true;
     const grid = el('div', '', 'study-grid'),
       menu = el('div', '', 'topic-list'),
       body = el('article');
@@ -288,8 +322,13 @@ export function mountMathOne() {
     select.setAttribute('aria-label', '切换专题');
     for (const [j, topic] of topics.entries()) {
       const label =
-        (state.learn[j] === learn[j].answer ? '✓ ' : pending().includes(j) ? '待补 · ' : '') +
-        topic.name;
+        (verified(state.practice, j)
+          ? '复测通过 · '
+          : state.learn[j] === learn[j].answer
+            ? '已做选择 · '
+            : pending().includes(j)
+              ? '待补 · '
+              : '') + topic.name;
       if (j === 0 || topic.subject !== topics[j - 1].subject)
         menu.append(el('h3', subjects[topic.subject].name));
       const b = btn(label, () => openTopic(j), 'topic');
@@ -313,9 +352,219 @@ export function mountMathOne() {
       );
     body.append(el('h2', t.name), t.t.content.cloneNode(true), el('h3', '换一道，自己算'));
     quickQuestion('learn', i, body);
+    body.append(btn('去笔算 · ' + schedule(i).label + ' →', () => openDrill(i), 'button primary'));
     const next = pending().find((j) => j !== i);
     if (next !== undefined)
       body.append(btn('补下一个薄弱点 · ' + topics[next].name, () => openTopic(next), 'text-button'));
+  }
+
+  const worksheets = templates('[data-drill]');
+  const verifiedCount = () => topics.filter((_, i) => verified(state.practice, i)).length;
+  const schedule = (i: number) => plan(state.practice, i, Date.now());
+  function queue() {
+    const lost = topics.map(() => 0);
+    for (const p of papers) {
+      const a = state.exams[p.id];
+      if (!a?.submitted) continue;
+      p.items.forEach((q, i) => {
+        if (i >= 16 && a.answers[i]?.trim() && !a.reviewed.includes(i)) return;
+        lost[q.topic] += a.assisted?.[i] ? q.max : q.max - points(a, i, q.answer, q.steps);
+      });
+    }
+    const now = Date.now(),
+      wrong = wrongTopics();
+    return topics
+      .map((_, i) => {
+        const { phase, due } = plan(state.practice, i, now);
+        const r = state.practice[i + '-' + phase];
+        const weak =
+          wrong.includes(i) || (state.learn[i] !== undefined && state.learn[i] !== learn[i].answer);
+        const reason = phase
+          ? '到期复测'
+          : lost[i]
+            ? '套卷失分或标记存疑'
+            : weak
+              ? '基础薄弱'
+              : r
+                ? '继续上次练习'
+                : '新专题';
+        const priority = phase ? 1000 : lost[i] ? 100 + lost[i] : weak ? 60 : r ? 40 : 0;
+        return { i, priority, reason, ready: due <= now && !r?.finished };
+      })
+      .filter((x) => x.ready)
+      .sort((a, b) => b.priority - a.priority);
+  }
+  function recommend() {
+    const root = get('recommend'),
+      next = queue()[0];
+    root.replaceChildren(
+      el('strong', '笔算复测 · 独立通过 ' + verifiedCount() + ' / ' + topics.length + ' 个专题'),
+    );
+    if (next)
+      root.append(
+        btn(next.reason + ' · ' + topics[next.i].name + ' →', () => openDrill(next.i), 'text-button'),
+      );
+    else root.append(btn('查看笔算记录 →', () => openDrill(state.lesson), 'text-button'));
+  }
+  function openDrill(i: number) {
+    state.lesson = i;
+    go('drill');
+  }
+  function practice() {
+    const root = get('drill'),
+      i = state.lesson;
+    const { phase } = schedule(i);
+    const id = i + '-' + phase;
+    const r = (state.practice[id] ??= { inputs: [], opened: Date.now() });
+    const panel = el('article', '', 'calc-panel');
+    const choose = document.createElement('select');
+    choose.setAttribute('aria-label', '选择笔算专题');
+    function updateOptions() {
+      choose.replaceChildren();
+      topics.forEach((topic, j) => {
+        const status = verified(state.practice, j) ? '复测通过' : schedule(j).label;
+        choose.add(new Option(j + 1 + '　' + topic.name + ' · ' + status, String(j), false, i === j));
+      });
+    }
+    choose.onchange = () => openDrill(Number(choose.value));
+    const top = el('div', '', 'm-actions');
+    const tally = el('strong');
+    top.append(
+      tally,
+      btn(
+        '回看专题',
+        () => {
+          if (!r.finished) r.hint = true;
+          openTopic(i);
+        },
+        'text-button',
+      ),
+    );
+    root.replaceChildren(panel);
+    panel.append(
+      top,
+      choose,
+      el('h2', (phase ? '独立复测' : '分步笔算') + ' · ' + topics[i].name),
+      el(
+        'p',
+        phase
+          ? '先在纸上完成推导，只填最后结果。首次核对正确才能独立通过。答题中看提示、回看本专题或看解析都算借助帮助。'
+          : '先在纸上列式，再填入各步数值。答对或查看解析后，过一小时再来做变式。',
+        'quiet',
+      ),
+      worksheets[2 * i + phase].content.cloneNode(true),
+    );
+    const form = panel.querySelector('form')!;
+    const inputs = Array.from(form.querySelectorAll('input'));
+    const errors = Array.from(form.querySelectorAll<HTMLElement>('.step-error'));
+    const message = form.querySelector<HTMLElement>('.calc-msg')!;
+    const hint = form.querySelector<HTMLButtonElement>('.show-first')!;
+    const reveal = form.querySelector<HTMLButtonElement>('.show-work')!;
+    const solution = panel.querySelector<HTMLElement>('.calc-work')!;
+    const first = panel.querySelector<HTMLElement>('.first-line')!;
+    const after = el('div', '', 'drill-next');
+    panel.append(after);
+    function update() {
+      updateOptions();
+      tally.textContent = '20 组笔算 · 独立复测通过 ' + verifiedCount() + ' 组';
+      hint.hidden = !!r.hint || !!r.revealed;
+      reveal.hidden = !!r.revealed;
+      first.hidden = !r.hint && !r.revealed && !r.correct;
+      solution.hidden = !r.correct && !r.revealed;
+      form.querySelector<HTMLElement>('.m-actions')!.hidden = !!r.correct;
+      inputs.forEach((input, j) => {
+        input.value = r.inputs[j] ?? '';
+        input.readOnly = !!r.correct;
+      });
+      after.replaceChildren();
+      if (r.finished) {
+        message.textContent =
+          (phase && verified(state.practice, i) ? '复测通过 · ' : '') +
+          outcome(r) +
+          (r.revealed && !r.correct ? '。对照推导后可以继续填空。' : '。');
+        if (!phase) {
+          const when = new Date(r.finished + delay).toLocaleTimeString('zh-CN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          });
+          after.append(el('p', '复测时间 ' + when + '。可以先练其他专题，到时回到「笔算」做新题。', 'quiet'));
+          const retry = btn('开始独立复测 →', () => openDrill(i), 'button primary');
+          retry.id = 'm-due';
+          retry.hidden = Date.now() < r.finished + delay;
+          after.append(retry);
+        } else if (!verified(state.practice, i)) {
+          after.append(el('p', '这次保留为订正记录。下一次请用没做过的限时卷检验。', 'quiet'));
+        }
+        if (phase) {
+          const recap = el('details');
+          const previous = worksheets[2 * i].content;
+          const work = previous.querySelector<HTMLElement>('.calc-work')!.cloneNode(true) as HTMLElement;
+          work.hidden = false;
+          recap.append(
+            el('summary', '回看上一道分步题'),
+            previous.querySelector('.m-stem')!.cloneNode(true),
+            work,
+          );
+          after.append(recap);
+        }
+        const next = queue().find((n) => n.i !== i);
+        if (next)
+          after.append(
+            btn(next.reason + ' · ' + topics[next.i].name + ' →', () => openDrill(next.i), 'button'),
+          );
+        after.append(btn('去大题带练', () => go('coach'), 'text-button'));
+      }
+      save();
+    }
+    inputs.forEach(
+      (input, j) =>
+        (input.oninput = () => {
+          r.inputs[j] = input.value;
+          input.removeAttribute('aria-invalid');
+          errors[j].hidden = true;
+          message.textContent = '';
+          save();
+        }),
+    );
+    hint.onclick = () => {
+      r.hint = true;
+      update();
+      first.scrollIntoView({ block: 'nearest' });
+    };
+    reveal.onclick = () => {
+      r.revealed = true;
+      r.finished ??= Date.now();
+      update();
+      solution.scrollIntoView({ block: 'nearest' });
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (r.correct) return;
+      const checks = gradeDrill(
+        r,
+        inputs.map((n) => Number(n.dataset.answer)),
+        Date.now(),
+      );
+      const invalid = checks.includes('invalid');
+      checks.forEach((status, j) => {
+        errors[j].hidden = invalid || status !== 'wrong';
+        inputs[j].setAttribute('aria-invalid', String(status === (invalid ? 'invalid' : 'wrong')));
+      });
+      const j = checks.indexOf(invalid ? 'invalid' : 'wrong');
+      if (j >= 0) {
+        updateOptions();
+        message.textContent = invalid
+          ? '请填完所有空格，使用数字或分数，例如 -3/2。'
+          : '第 ' + (j + 1) + ' 处结果有误。对照这一步的提示再算一次。';
+        inputs[j].focus();
+        save();
+      } else {
+        update();
+        solution.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    update();
   }
 
   function choosePaper() {
@@ -323,10 +572,7 @@ export function mountMathOne() {
     root.replaceChildren(
       el('h2', '选一套没做过的卷子'),
       btn('先跟练大题，再计时 →', () => go('coach'), 'text-button'),
-      el(
-        'p',
-        '每套 150 分，限时 180 分钟。训练卷为原创，A 卷侧重基础，B 卷侧重综合。今天只需完成一套。',
-      ),
+      el('p', '每套 150 分，限时 180 分钟。训练卷为原创，A 卷侧重基础，B 卷侧重综合。今天只需完成一套。'),
       el(
         'p',
         '准备纸笔。开始后计时不中断，刷新可续答，到时自动交卷。请只开一个答题标签页。交卷前不显示答案。',
@@ -339,7 +585,7 @@ export function mountMathOne() {
       row.append(el('strong', p.name));
       const start = () => {
         state.selected = p.id;
-        state.exams[p.id] = begin();
+        state.exams[p.id] = { ...begin(), retake: !!record };
         reviewing = false;
         go('exam');
       };
@@ -389,8 +635,7 @@ export function mountMathOne() {
     }
     const out = document.getElementById('m-clock');
     if (out)
-      out.textContent =
-        '剩余 ' + Math.floor(left / 60) + ' 分 ' + String(left % 60).padStart(2, '0') + ' 秒';
+      out.textContent = '剩余 ' + Math.floor(left / 60) + ' 分 ' + String(left % 60).padStart(2, '0') + ' 秒';
   }
 
   function question() {
@@ -505,8 +750,7 @@ export function mountMathOne() {
       const explanation = body.querySelector<HTMLElement>('.explain')!;
       explanation.hidden = false;
       if (!a.answers[i]?.trim()) explanation.prepend(el('p', '此题未作答，计 0 分。'));
-      if (i < 10 && a.answers[i])
-        explanation.prepend(el('p', '你的选择　' + letters[Number(a.answers[i])]));
+      if (i < 10 && a.answers[i]) explanation.prepend(el('p', '你的选择　' + letters[Number(a.answers[i])]));
       if (i >= 16) {
         explanation.querySelectorAll<HTMLInputElement>('input').forEach((box, j) => {
           box.disabled = !a.answers[i]?.trim();
@@ -538,10 +782,25 @@ export function mountMathOne() {
             ),
           );
       }
-      body.append(
-        btn('回看知识点 · ' + topics[q.topic].name, () => openTopic(q.topic, i), 'text-button'),
-      );
+      body.append(btn('回看知识点 · ' + topics[q.topic].name, () => openTopic(q.topic, i), 'text-button'));
     }
+    if (!locked) {
+      const unsure = el('label', '', 'record-help');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!a.assisted?.[i];
+      box.onchange = () => {
+        if (!secondsLeft(a.start, Date.now())) {
+          finish();
+          return;
+        }
+        a.assisted ??= {};
+        a.assisted[i] = box.checked;
+        save();
+      };
+      unsure.append(box, '本题靠猜或查了资料，不计入独立得分');
+      body.append(unsure);
+    } else if (a.assisted?.[i]) body.append(el('p', '本题标为存疑，不计入独立得分。', 'quiet'));
     const nav = el('div', '', 'm-actions');
     if (i) nav.append(btn('← 上一题', () => jump(i - 1)));
     if (i < p.items.length - 1) nav.append(btn('下一题 →', () => jump(i + 1), 'button primary'));
@@ -574,6 +833,10 @@ export function mountMathOne() {
     const scored = p.items.map((q, i) => ({ i, topic: q.topic, score: earned(i), max: q.max }));
     const pending = scored.filter(({ i }) => i >= 16 && a.answers[i]?.trim() && !a.reviewed.includes(i));
     const score = total(scored.map((q) => q.score));
+    const solo = independentPoints(
+      a,
+      scored.map((q) => q.score),
+    );
     const nav = el('div', '', 'm-actions');
     for (const f of finished)
       nav.append(
@@ -591,11 +854,7 @@ export function mountMathOne() {
       root.append(
         el('h2', '还有 ' + pending.length + ' 道解答题待自评'),
         el('p', '以下分数包含当前勾选的步骤，未勾选项暂按零分。请只给交卷前已写出并且正确的步骤计分。'),
-        btn(
-          '从第 ' + (pending[0].i + 1) + ' 题开始自评 →',
-          () => review(pending[0].i),
-          'button primary',
-        ),
+        btn('从第 ' + (pending[0].i + 1) + ' 题开始自评 →', () => review(pending[0].i), 'button primary'),
       );
     }
     root.append(
@@ -604,9 +863,24 @@ export function mountMathOne() {
         'p',
         (pending.length
           ? '完成自评后再看目标差距。'
-          : score < 100
-            ? '距 100 分还差 ' + (100 - score) + ' 分。'
-            : '本卷已达到 100 分练习目标。') + '分步给分为本站练习标准，不能预测正式考试成绩。',
+          : a.retake
+            ? '本卷是重做，成绩只用于订正。'
+            : solo < 100
+              ? '独立得分距 100 分还差 ' + (100 - solo) + ' 分。'
+              : solo < 120
+                ? '已达到 100 分练习目标，距加练目标还差 ' + (120 - solo) + ' 分。'
+                : '已达到 120 分加练目标。') + '分步给分为本站练习标准，不能预测正式考试成绩。',
+        'quiet',
+      ),
+    );
+    root.append(
+      el(
+        'strong',
+        (a.retake ? '重做扣除存疑题后' : '独立得分') + (pending.length ? '暂计 ' : ' ') + solo + ' / 150 分',
+      ),
+      el(
+        'p',
+        '按交卷前的自标记录，扣除猜测或查资料的题目所得的 ' + (score - solo) + ' 分。下方按原卷估分统计。',
         'quiet',
       ),
     );
@@ -635,14 +909,24 @@ export function mountMathOne() {
     );
 
     const lost = scored
-      .filter((r) => r.score < r.max && !pending.includes(r))
+      .filter((r) => (r.score < r.max || a.assisted?.[r.i]) && !pending.includes(r))
       .sort((x, y) => y.max - y.score - (x.max - x.score));
     root.append(el('h3', lost.length ? '按失分从高到低复习' : '逐题回看'));
     for (const q of lost) {
       const row = el('div', '', 'loss');
       row.append(
-        el('span', '第 ' + (q.i + 1) + ' 题 · 少 ' + (q.max - q.score) + ' 分'),
+        el(
+          'span',
+          '第 ' +
+            (q.i + 1) +
+            ' 题 · ' +
+            (a.assisted?.[q.i] ? '存疑 · ' : '') +
+            '少 ' +
+            (q.max - q.score) +
+            ' 分',
+        ),
         btn(topics[q.topic].name, () => openTopic(q.topic, q.i), 'text-button'),
+        btn('笔算补练', () => openDrill(q.topic), 'text-button'),
         btn('看解析', () => review(q.i)),
       );
       root.append(row);
@@ -657,6 +941,7 @@ export function mountMathOne() {
       (b.onclick = () => {
         reviewing = false;
         returnQuestion = undefined;
+        if (b.dataset.view === 'drill') state.lesson = queue()[0]?.i ?? state.lesson;
         if (b.dataset.view === 'learn' && pending().length) state.lesson = pending()[0];
         go(b.dataset.view as View);
       }),
@@ -668,5 +953,14 @@ export function mountMathOne() {
   if (attempt()?.submitted && state.view === 'exam') state.view = 'results';
   go(state.view, true);
   window.setInterval(clock, 1000);
+  function refreshDue() {
+    if (state.view === 'drill') {
+      const due = document.getElementById('m-due');
+      if (due && schedule(state.lesson).phase === 1) due.hidden = false;
+    }
+    if (state.view === 'home') recommend();
+  }
+  window.setInterval(refreshDue, 30000);
+  document.addEventListener('visibilitychange', refreshDue);
   document.addEventListener('visibilitychange', clock);
 }
