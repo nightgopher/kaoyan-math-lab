@@ -110,9 +110,10 @@ const all = [...diagnostic, ...topics.map(t=>t.exercise)];
             </label>
             <input class="response" id={'step-'+index+'-'+i} data-answer={answer} maxlength="60" type="text" autocomplete="off" placeholder="整数、小数或分数"/>
             <span class="step-error" hidden set:html={tex(correction)}/>
+            <span class="step-status" hidden></span>
           </div>)}
         <div class="m-actions">
-          <button class="button primary" type="submit">核对答案</button>
+          <button class="button primary" type="submit">{d.fields.length > 1 ? '核对已填步骤' : '核对答案'}</button>
           <button class="text-button show-first" type="button">提示第一行</button>
           <button class="text-button show-work" type="button">不会，看解析</button>
         </div>

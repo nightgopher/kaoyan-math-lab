@@ -7,6 +7,9 @@ export interface Attempt {
   reviewed: number[];
   assisted?: Record<number, boolean>;
   retake?: boolean;
+  flagged?: Record<number, boolean>;
+  firstScore?: number;
+  firstIndependent?: number;
 }
 
 export function begin(now = Date.now()): Attempt {
@@ -18,7 +21,7 @@ export const secondsLeft = (start: number, now: number) =>
 
 // 填空均为有理数。只解析数字或单个分数，避免将任意输入作为表达式执行。
 export function numeric(raw: string) {
-  const parts = raw.trim().replaceAll('−', '-').replaceAll('／', '/').split('/');
+  const parts = raw.normalize('NFKC').trim().replace(/[−–]/g, '-').replace(/[⁄÷]/g, '/').split('/');
   if (parts.length > 2 || parts.some((s) => !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s.trim()))) return NaN;
   const [n, d = 1] = parts.map(Number);
   return d && Number.isFinite(n) && Number.isFinite(d) ? n / d : NaN;
@@ -48,9 +51,10 @@ export function gradeDrill(record: DrillResult, answers: number[], now: number) 
     const input = numeric(record.inputs[i] ?? '');
     return !Number.isFinite(input) ? 'invalid' : Math.abs(input - v) < 1e-8 ? 'right' : 'wrong';
   });
-  if (record.correct || checks.includes('invalid')) return checks;
+  if (record.correct) return checks;
+  // 已反馈的错误计入订正，空白和格式错误不消耗首答。
   if (checks.includes('wrong')) record.missed = true;
-  else {
+  else if (!checks.includes('invalid')) {
     record.correct = true;
     record.finished ??= now;
   }
@@ -79,6 +83,16 @@ export function verified(records: Practice, topic: number) {
     !!a?.finished && !!b?.correct && !b.missed && !b.revealed && !b.hint && b.opened >= a.finished + delay
   );
 }
+export function examChecklist(a: Attempt, count: number) {
+  const unanswered: number[] = [], flagged: number[] = [], assisted: number[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!a.answers[i]?.trim()) unanswered.push(i);
+    if (a.flagged?.[i]) flagged.push(i);
+    if (a.assisted?.[i]) assisted.push(i);
+  }
+  return { unanswered, flagged, assisted };
+}
+
 export function independentPoints(a: Attempt, scores: number[]) {
   return scores.reduce((sum, score, i) => sum + (a.assisted?.[i] ? 0 : score), 0);
 }

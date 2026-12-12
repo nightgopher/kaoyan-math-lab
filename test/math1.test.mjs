@@ -120,3 +120,25 @@ test('独立得分按自标整题扣除，兼容旧答卷',()=>{
   a.assisted={0:true,1:true,2:false};
   assert.equal(independentPoints(a,[5,0,9]),9);
 });
+
+import { examChecklist } from '../src/lib/math1-score.ts';
+test('分步可单独核对，空格不扣首答，已反馈的错误要保留',()=>{
+  const r={inputs:['９／２',''],opened:5};
+  assert.deepEqual(gradeDrill(r,[4.5,2.25],10),['right','invalid']);
+  assert.equal(r.finished,undefined);
+  assert.equal(r.missed,undefined);
+  r.inputs[0]='3';
+  gradeDrill(r,[4.5,2.25],15);
+  assert.ok(r.missed);
+  r.inputs=['9÷2','9/4'];
+  gradeDrill(r,[4.5,2.25],20);
+  assert.equal(outcome(r),'订正后答对');
+});
+test('检查清单区分待查、存疑和漏答，标记待查不影响独立得分',()=>{
+  const a=begin();
+  a.answers={0:'0',1:'  ',2:'3/4'};
+  a.flagged={0:true,1:true};
+  a.assisted={2:true};
+  assert.deepEqual(examChecklist(a,4),{unanswered:[1,3],flagged:[0,1],assisted:[2]});
+  assert.equal(independentPoints(a,[5,0,5,0]),5);
+});
