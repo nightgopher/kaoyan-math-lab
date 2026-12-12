@@ -204,3 +204,29 @@ test('一天速成：旧进度兼容，重练不改首答、不重复计分，�
     else delete globalThis.localStorage;
   }
 });
+
+import { primer, introductions, mixedReview, reference } from '../src/data/primer.ts';
+
+test('讲解、自检和自测回看均能对应到练习，公式可独立渲染', () => {
+  const refs = new Set();
+  for (const b of sprint.filter(b => !b.mixed)) {
+    assert.equal(primer[b.id].length, b.questions.length);
+    b.questions.forEach((q,i) => refs.add(b.id+'#'+i));
+  }
+  const mixed = sprint.find(b => b.mixed);
+  assert.equal(mixedReview.length, mixed.questions.length);
+  mixedReview.forEach((ref,i) => {
+    assert.ok(refs.has(ref));
+    assert.equal(sprint.find(b => b.id === ref.split('#')[0]).title, mixed.questions[i].skill);
+  });
+  for (const l of [...Object.values(primer).flat(), ...Object.values(introductions)]) {
+    assert.equal(new Set(l.options).size, 3);
+    assert.ok(l.options[l.answer]);
+    assert.equal(l.steps.length, 3);
+    for (const t of [l.meaning, ...l.steps, l.ask, ...l.options, l.why, l.hint]) {
+      assert.ok(t.trim());
+      renderTexAll(t, l.title);
+    }
+  }
+  for (const [key,value] of reference) renderTexAll(value,key);
+});

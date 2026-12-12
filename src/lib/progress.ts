@@ -23,6 +23,9 @@ export interface DailyRecord {
 }
 
 export interface SprintProgress {
+  // 未进入过新版时从概念导入开始，空字符串表示正在正式做题。
+  study: string;
+  passed: Record<string, boolean>;
   current: string;
   answers: Record<string, { firstCorrect: boolean; choice: number }>;
 }
@@ -50,7 +53,7 @@ const KEY = 'kaoyan-math-progress-v1';
 export const REVIEW_LADDER = [1, 3, 7, 15, 30];
 
 export function emptyProgress(): ProgressData {
-  return { version: 1, sprint: { current: '', answers: {} }, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
+  return { version: 1, sprint: { current: '', answers: {}, study: 'sprint-limit#intro', passed: {} }, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
 }
 
 let memoryFallback: ProgressData | null = null;
@@ -64,7 +67,10 @@ export function loadProgress(): ProgressData {
     if (data?.version !== 1) return emptyProgress();
     return {
       version: 1,
-      sprint: { current: data.sprint?.current ?? '', answers: data.sprint?.answers ?? {} },
+      sprint: {
+        current: data.sprint?.current ?? '', answers: data.sprint?.answers ?? {},
+        study: data.sprint?.study ?? 'sprint-limit#intro', passed: data.sprint?.passed ?? {},
+      },
       completed: data.completed ?? {},
       quiz: data.quiz ?? {},
       wrong: data.wrong ?? {},

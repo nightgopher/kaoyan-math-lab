@@ -1,4 +1,4 @@
-import { loadProgress, saveProgress, recordSprintAnswer } from './progress';
+import { touchDay, loadProgress, saveProgress, recordSprintAnswer } from './progress';
 
 export function mountSprint() {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,6 +11,12 @@ export function mountSprint() {
     mixed: t.dataset.mixed === 'yes',
   }));
   type Item = typeof questions[number];
+  const lessons = Array.from(document.querySelectorAll<HTMLTemplateElement>('template[data-lesson]')).map(t => ({
+    template: t, ref: t.dataset.lesson!, block: t.dataset.blockId!, answer: Number(t.dataset.correct),
+  }));
+  type Lesson = typeof lessons[number];
+  let studying: Lesson | undefined;
+  const passed = (l: Lesson) => !!progress.sprint.passed[l.ref];
   const work = get('work');
   const content = get('content');
   const schedule = get<HTMLDetailsElement>('schedule');
@@ -33,11 +39,15 @@ export function mountSprint() {
   function save(q: Item, choice?: number) {
     progress = loadProgress();
     progress.sprint.current = q.ref;
+    progress.sprint.study = '';
     if (choice !== undefined) recordSprintAnswer(progress, q.ref, choice, choice === q.answer);
     get('storage-warning').hidden = saveProgress(progress);
   }
 
   function update() {
+    const done = lessons.filter(passed).length;
+    get('studied').textContent = done + ' / ' + lessons.length + ' 节';
+    get<HTMLProgressElement>('study-meter').value = done;
     const count = questions.length - remaining().length;
     get('done').textContent = count + ' / ' + questions.length + ' 题';
     get<HTMLProgressElement>('meter').value = count;
@@ -46,10 +56,10 @@ export function mountSprint() {
     redo.textContent = '重练错题（' + wrong().length + '）';
     for (const button of topics) {
       const items = group(button.dataset.block!);
-      const complete = items.every(result);
+      const complete = items.every(result) && lessons.filter(l => l.block === button.dataset.block).every(passed);
       button.classList.toggle('complete', complete);
       button.querySelector('.order')!.textContent = complete ? '✓' : String(topics.indexOf(button)+1).padStart(2,'0');
-      button.setAttribute('aria-current', String(button.dataset.block === current.block));
+      button.setAttribute('aria-current', String(button.dataset.block === (studying ?? current).block));
     }
   }
 
@@ -68,20 +78,117 @@ export function mountSprint() {
   }
 
   function navigate(q: Item, fresh = false) {
+    studying = undefined;
     current = q;
     save(q);
     show(fresh);
     focusWork();
   }
 
-  function openTopic(id: string) {
+  function openTopic(id: string, drills = false) {
     retry = [];
+    const pending = lessons.find(l => l.block === id && !passed(l));
+    if (pending && !drills && studying) return learn(pending);
     const items = group(id);
     navigate(items.find(q => !result(q)) ?? items[0]);
   }
 
+  function setModes(studying: boolean) {
+    get('study-mode').setAttribute('aria-pressed', String(studying));
+    get('drill-mode').setAttribute('aria-pressed', String(!studying));
+  }
+
+  function drawLimit() {
+    const slider = get<HTMLInputElement>('distance');
+    if (!slider) return;
+    const render = () => {
+      const h = [0.5, 0.1, 0.01, 0.001][Number(slider.value)];
+      const values = [-h, h].map((dx, i) => {
+        const dot = get(i ? 'right-dot' : 'left-dot');
+        dot.setAttribute('cx', String(111 + 89 * dx));
+        dot.setAttribute('cy', String(60 - 29 * dx));
+        const digits = Math.max(1, Number(slider.value));
+        return 'x = ' + (1 + dx).toFixed(digits) + '   →   f(x) = ' + (2 + dx).toFixed(digits);
+      });
+      get('approach').textContent = values.join('\n');
+    };
+    slider.oninput = render;
+    render();
+  }
+
+  function learn(lesson: Lesson, initial = false, returnTo?: Item) {
+    retry = [];
+    studying = lesson;
+    progress = loadProgress();
+    progress.sprint.study = lesson.ref;
+    get('storage-warning').hidden = saveProgress(progress);
+    update();
+    setModes(true);
+    const parts = lessons.filter(l => l.block === lesson.block);
+    const index = parts.indexOf(lesson);
+    const next = lessons[lessons.indexOf(lesson)+1];
+    get('topic').textContent = topics.find(b => b.dataset.block === lesson.block)!.dataset.name!;
+    const row = get('numbers');
+    row.replaceChildren();
+    parts.forEach((part,i) => {
+      const tab = button(part.ref.endsWith('#intro') ? '导入' : String(Number(part.ref.split('#')[1])+1),
+        () => learn(part), 'jump');
+      tab.setAttribute('aria-current', String(part === lesson));
+      if (passed(part)) tab.dataset.mark = '✓';
+      tab.setAttribute('aria-label', '第' + (i+1) + '节 ' + part.template.content.querySelector('h3')!.textContent
+        + (passed(part) ? ' 已通过' : ''));
+      row.append(tab);
+    });
+    content.replaceChildren(lesson.template.content.cloneNode(true));
+    drawLimit();
+    const nav = get('lesson-nav');
+    const previous = lessons[lessons.indexOf(lesson)-1];
+    const exercise = questions.find(q => q.ref === lesson.ref) ?? group(lesson.block)[0];
+    get('drill-mode').onclick = () => navigate(returnTo ?? exercise);
+    const last = index === parts.length-1;
+    function drawActions(ready: boolean) {
+      nav.replaceChildren();
+      if (returnTo) {
+        nav.append(button('返回原题', () => navigate(returnTo), 'button primary'));
+      } else if (previous) {
+        nav.append(button('上一节', () => learn(previous), 'text-button'));
+      }
+      if (last) {
+        if (next) nav.append(button('继续学下一章', () => learn(next), 'text-button'));
+        nav.append(button('开始本章练习 →', () => openTopic(lesson.block, true), 'button primary'));
+      } else if (next) {
+        nav.append(button(ready ? '下一节 →' : '跳过自检，学下一节', () => learn(next),
+          ready ? 'button primary' : 'text-button'));
+      }
+    }
+    drawActions(passed(lesson));
+    const opts = Array.from(content.querySelectorAll<HTMLButtonElement>('.quick-options button'));
+    const hint = content.querySelector<HTMLElement>('.hint')!;
+    const why = content.querySelector<HTMLElement>('.why')!;
+    opts.forEach((opt,i) => opt.onclick = () => {
+      const correct = i === lesson.answer;
+      opt.disabled = true;
+      opt.classList.add(correct ? 'is-correct' : 'is-wrong');
+      hint.hidden = correct;
+      why.hidden = !correct;
+      if (correct) {
+        opts.forEach(node => node.disabled = true);
+        progress = loadProgress();
+        progress.sprint.passed[lesson.ref] = true;
+        progress.sprint.study = lesson.ref;
+        touchDay(progress);
+        get('storage-warning').hidden = saveProgress(progress);
+        update();
+        row.querySelector<HTMLElement>('[aria-current=true]')!.dataset.mark = '✓';
+        drawActions(true);
+      }
+      if (nav.getBoundingClientRect().bottom > innerHeight) nav.scrollIntoView({block:'end'});
+    });
+    if (!initial) focusWork();
+  }
+
   function numbers() {
-    const items = retry.length ? retry : group(current.block);
+    const items = group(current.block);
     const row = get('numbers');
     row.replaceChildren();
     if (retry.length) {
@@ -100,6 +207,8 @@ export function mountSprint() {
 
   function show(fresh = false) {
     const q = current;
+    setModes(false);
+    get('drill-mode').onclick = () => navigate(q);
     update();
     const title = topics.find(b => b.dataset.block === q.block)!.dataset.name!;
     get('topic').textContent = (retry.length ? (repeatGroup ? '整组重练 · ' : '错题重练 · ') : '') + title;
@@ -107,12 +216,13 @@ export function mountSprint() {
     content.replaceChildren(q.template.content.cloneNode(true));
     const choices = content.querySelector<HTMLElement>('.choices')!;
     const options = Array.from(choices.querySelectorAll<HTMLButtonElement>('button'));
-    const method = content.querySelector<HTMLElement>('.method');
+    const related = lessons.find(l => l.ref === q.template.dataset.related)!;
+    get('related').onclick = () => learn(related, false, q);
     const next = get('advance');
     const toggle = get('toggle');
     const reviewing = retry.length > 0;
-    if (method && reviewing) method.hidden = true;
     if (reviewing) {
+      get('related').hidden = true;
       content.querySelector('.question-head strong')!.textContent = '独立重做';
     }
     let locked = false;
@@ -144,12 +254,16 @@ export function mountSprint() {
       verdict.textContent = (correct ? '✓ 答对了' : choice < 0 ? '已加入错题' : '选了 ' + 'ABCD'[choice] + '，再想一遍')
         + ' · 正确答案 ' + 'ABCD'[q.answer];
       get('solution').hidden = get('again').hidden = next.hidden = false;
+      get('related').hidden = false;
       get('again').onclick = () => navigate(q, true);
       const list = reviewing ? retry : questions;
       const following = list[list.indexOf(q)+1];
       next.textContent = !following ? '查看报告 →' : reviewing || following.block === q.block
         ? '下一题 →' : '下一专题 →';
-      next.onclick = () => following ? navigate(following, reviewing) : report();
+      const chapter = following && !reviewing && following.block !== q.block
+        ? lessons.find(l => l.block === following.block && !passed(l)) : undefined;
+      if (chapter) next.textContent = '学下一章 →';
+      next.onclick = () => chapter ? learn(chapter) : following ? navigate(following, reviewing) : report();
       const items = group(q.block);
       if (!reviewing && items.every(result)) {
         const repeat = button('本组重新练习（保留首答）', () => {
@@ -192,6 +306,9 @@ export function mountSprint() {
       + (wrong().length ? '还有 ' + wrong().length + ' 题需要重练。' : '目前没有待重练的错题。')
       : '先看例题，再用纸笔独立计算。选完立即判分，不会的题可以直接看解法。';
     content.append(summary);
+    const studySummary = document.createElement('p');
+    studySummary.textContent = '知识自检通过 ' + lessons.filter(passed).length + ' / ' + lessons.length + ' 节。自检不计入正式练习成绩。';
+    content.append(studySummary);
     const list = document.createElement('div');
     list.className = 'breakdown';
     for (const topic of topics) {
@@ -210,7 +327,10 @@ export function mountSprint() {
     content.append(list);
     const actions = document.createElement('div');
     actions.className = 'actions';
-    actions.append(button('返回当前题', () => navigate(current)));
+    const resume = studying;
+    actions.append(button(resume ? '返回当前课' : '返回当前题', () => resume ? learn(resume) : navigate(current)));
+    const pending = lessons.find(l => !passed(l));
+    if (pending) actions.append(button('继续学知识', () => learn(pending)));
     if (wrong().length) actions.append(button('重练错题', redo, 'button primary'));
     if (remaining().length) actions.append(button('继续未答题 →', () => navigate(remaining()[0]), 'button primary'));
     content.append(actions);
@@ -218,7 +338,15 @@ export function mountSprint() {
   }
 
   topics.forEach(b => b.onclick = () => openTopic(b.dataset.block!));
+  get('lookup').onclick = () => get<HTMLDialogElement>('reference').showModal();
+  get('study-mode').onclick = () => {
+    if (studying) return learn(studying);
+    const target = lessons.find(l => l.ref === current.ref) ?? lessons.find(l => !passed(l)) ?? lessons[0];
+    learn(target, false, current);
+  };
   get('recap').onclick = report;
   get('redo').onclick = redo;
-  show();
+  const resume = lessons.find(l => l.ref === progress.sprint.study);
+  if (resume) learn(resume, true);
+  else show();
 }
