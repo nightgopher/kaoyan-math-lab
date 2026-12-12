@@ -535,7 +535,7 @@ export const quizzes: Record<string, QuizSet> = {
         explain: '$\\lambda e^{-\\lambda}=\\dfrac{\\lambda^{2}e^{-\\lambda}}{2}$，两边约去 $\\lambda e^{-\\lambda}$ 得 $\\lambda=2$。泊松求参几乎都走"概率相等或成比"这条路。',
       },
       {
-        stem: '关于分布函数 $F(x)$，下列说法**错误**的是',
+        stem: '关于分布函数 $F(x)$，下列说法错误的是',
         options: ['$F(x)$ 单调不减', '$F(x)$ 右连续', '$F(-\\infty)=0,\\ F(+\\infty)=1$', '$F(x)$ 处处连续'],
         answer: 3,
         explain: '分布函数只保证右连续，离散型的 $F$ 是阶梯函数、有跳跃。前三条是标准性质，"处处连续"只有连续型才具有。',

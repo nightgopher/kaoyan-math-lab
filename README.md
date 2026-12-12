@@ -4,6 +4,21 @@
 
 技术栈：Astro 5 + TypeScript + KaTeX + Pagefind。纯静态输出，无运行时前端框架，无后端、无账号、无远端存储。
 
+## Android 版「燕园自习室」
+
+在 [GitHub 发布页](https://github.com/nightgopher/kaoyan-math-lab/releases/latest) 下载 APK。旧版请直接覆盖安装，卸载会清除本机照片和学习记录。右上角的更新图标可以检查应用和题库版本、关闭自动检查，或恢复内置题库。应用更新需在系统界面确认，题库更新会重载当前页面。离线学习无需账号。
+
+`android/app/build.gradle.kts` 中的 `versionCode` 和 `versionName` 对应 APK，`lessonVersion` 独立递增，`minimumReader` 是可读取该版资料的最低应用版本号。发布前在已验证的源码目录执行站点测试和构建。Android 构建需要 JDK 17、Android SDK 35 和已安装的站点依赖。
+
+```bash
+cd android
+./gradlew app:testDebugUnitTest app:lintDebug app:prepareUpdates -PupdateNotes="本次更新说明"
+```
+
+应用版输出到 `app/build/updates/v<版本>/`。只发布资料时，递增 `lessonVersion`，保持应用版本不变，给上面的命令附加 `-PpublishedApk=/绝对路径/上次正式发布的原包.apk`，输出到 `app/build/updates/content-<题库版本>/`。更新包包含整套离线课程、题库和搜索索引。保持旧题目引用和存储结构兼容。个人侧载包沿用原开发机的 Android 调试签名，清单由同一密钥签名，不能把密钥放进仓库，也不能在新机器上用不同签名覆盖旧包。
+
+将对应目录内的 APK、题库 ZIP、两份校验文件和 `update.json` 一起发布为同名的 GitHub 正式 Release，设为 latest。在 `main` 上运行 `gh workflow run pages.yml --ref main` 刷新学习站备用下载源。应用会先访问 GitHub，连接失败时尝试学习站，签名或摘要不匹配会停止更新。
+
 ## 本地运行
 
 ```bash

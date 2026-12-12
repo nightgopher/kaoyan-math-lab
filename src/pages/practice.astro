@@ -35,6 +35,7 @@ const bank=buildBank();
     <div id="intro" class="paper" hidden>
       <h2 id="duration"></h2><p id="allocation"></p>
       <p class="subtle">开始后会自动保存作答。离开页面仍会计时，到时自动交卷。未答题不得分，不进入错题本。</p>
+      <p id="incompatible" role="status" hidden>上次答卷的题目无法完整匹配，未计分。重新开始会替换这份答卷。</p>
       <p id="expired" role="status" hidden>上次计时已结束，空卷未计入成绩。可以重新开始。</p>
       <button class="button primary" id="begin">开始计时</button>
     </div>

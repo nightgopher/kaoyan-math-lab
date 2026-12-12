@@ -5,7 +5,7 @@ import { courses } from '../src/data/courses.ts';
 import { quizzes } from '../src/data/quizzes.ts';
 import { dateAt, dayAt, phaseFor, planFor, taskCount } from '../src/data/site.ts';
 import { written } from '../src/data/written.ts';
-import { selectQuestions, followUp, summarize } from '../src/lib/select.ts';
+import { dailyQuestions, savedQuestions, selectQuestions, followUp, summarize } from '../src/lib/select.ts';
 import { simulate, splitAddress } from '../src/lib/memory.ts';
 import { loadProgress, recordQuizAttempt, recordReviewResults } from '../src/lib/progress.ts';
 
@@ -56,6 +56,66 @@ test('90 天每种时长都有四项，四阶段无断档，首轮覆盖每课',
     }
   }
   assert.deepEqual(seen, new Set(units.map((u) => 'lesson/' + u.id + '/')));
+});
+
+test('每日五题交替覆盖两科，90 天内的每段连续 46 天都能刷遍当前题库', () => {
+  const start = Date.parse('2026-12-12') / 86400000;
+  const days = Array.from({ length: 90 }, (_, i) => {
+    const items = dailyQuestions(bank, units, start + i);
+    assert.deepEqual(dailyQuestions(bank, units, start + i), items);
+    assert.equal(new Set(items.map((q) => q.ref)).size, 5);
+    const isCs = items.map((q) => /^(ds|co|os|net)-/.test(q.set));
+    assert.deepEqual(isCs, [false, true, false, true, !!((start + i) % 2)]);
+    return items.map((q) => q.ref);
+  });
+  const all = new Set(bank.map((q) => q.ref));
+  for (let i = 0; i <= days.length - 46; i++) assert.deepEqual(new Set(days.slice(i, i + 46).flat()), all);
+  const cs = bank.filter((q) => /^(ds|co|os|net)-/.test(q.set));
+  const math = bank.filter((q) => !cs.includes(q));
+  assert.deepEqual(
+    dailyQuestions(bank, units, start, true),
+    [math, cs, math, cs, start % 2 ? cs : math].map((pool, i) => pool[(start * 5 + i * 13) % pool.length]),
+  );
+});
+
+test('换一组与上一组无重复，分科练习在题库用完前不重抽', () => {
+  for (const scope of ['math', 'cs', 'mix', ...courses.map((c) => c.id)]) {
+    let prev = [];
+    const refs = [];
+    for (let round = 1; round <= 12; round++) {
+      const group = selectQuestions(bank, units, scope, round).map((q) => q.ref);
+      assert.equal(new Set([...prev, ...group]).size, prev.length + group.length, scope);
+      refs.push(...group);
+      prev = group;
+    }
+    const sets = new Set(units.filter((u) => u.course === scope).map((u) => u.quiz));
+    const pool = bank.filter((q) => sets.has(q.set)).map((q) => q.ref);
+    if (pool.length) assert.deepEqual(new Set(refs.slice(0, pool.length)), new Set(pool));
+  }
+});
+
+test('两份首诊各覆盖 12 课时，旧版答卷保留原题序，损坏的引用不参与计分', () => {
+  for (const scope of ['math', 'cs']) {
+    const questions = selectQuestions(bank, units, scope, 1);
+    assert.equal(new Set(questions.map((q) => q.set)).size, 12);
+    const answers = questions.map((q) => quizzes[q.set].questions[Number(q.ref.split('#')[1])].answer);
+    for (let i = 0; i < 4; i++) assert.equal(answers.filter((a) => a === i).length, 3);
+    const refs = questions.map((q) => q.ref);
+    assert.deepEqual(savedQuestions([...bank].reverse(), refs, 12), questions);
+    assert.equal(savedQuestions(bank, refs.slice(1), 12), undefined);
+    assert.equal(savedQuestions(bank, ['removed#1', ...refs.slice(1)], 12), undefined);
+    assert.equal(savedQuestions(bank, [refs[1], ...refs.slice(1)], 12), undefined);
+  }
+  const legacy = selectQuestions(bank, units, 'math', 1, true);
+  assert.deepEqual(
+    legacy.slice(0, 4).map((q) => q.ref),
+    ['cal-vectors#0', 'math-partial#0', 'math-multiple#0', 'math-flux#0'],
+  );
+  for (const n of [72, 74])
+    assert.deepEqual(
+      selectQuestions(bank, units, 'paper', n, true),
+      selectQuestions(bank, units, 'paper', n),
+    );
 });
 
 test('日历跨年、闰日与夏令时不漂移', () => {

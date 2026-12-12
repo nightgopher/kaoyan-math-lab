@@ -1,5 +1,7 @@
 package cn.yanyuan.study
 
+import android.content.Intent
+import android.provider.Settings
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebView
@@ -42,6 +44,21 @@ private val palette = lightColorScheme(primary = Blue, secondary = Blue, onSurfa
 
 class MainActivity : ComponentActivity() {
     private val book by viewModels<PhotoBook>()
+    private val updates by viewModels<Updates>()
+    private var readerRevision = 0
+    private val allowInstall = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (packageManager.canRequestPackageInstalls()) installUpdate()
+        else updates.message = "尚未允许安装。可再次点「安装更新」授权。"
+    }
+
+    private fun installUpdate() {
+        try {
+            if (packageManager.canRequestPackageInstalls()) startActivity(updates.installIntent())
+            else allowInstall.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            updates.message = "无法打开安装界面，请重新下载安装包或检查系统安装设置。"
+        }
+    }
     private lateinit var reader: WebView
     private var current by mutableStateOf("$origin/")
     private var day by mutableLongStateOf(today())
@@ -65,12 +82,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         enableEdgeToEdge()
+        readerRevision = updates.store.revision
         reader = studyReader(this, {
             current = it
             hasBack = reader.canGoBack()
         }, book::choose)
         val last = state?.getString("url")?.takeIf { it.startsWith("$origin/") }
         reader.loadUrl(last ?: "$origin/")
+        if (state == null) updates.checkLatest(manual = false)
         setContent {
             MaterialTheme(colorScheme = palette) {
                 LaunchedEffect(Unit) {
@@ -130,11 +149,23 @@ class MainActivity : ComponentActivity() {
             path == "/" || path == "/plan/" -> 0
             else -> -1
         }
+        LaunchedEffect(updates.store.revision) {
+            if (readerRevision != updates.store.revision) {
+                Toast.makeText(this@MainActivity, "已载入第 ${updates.store.revision} 版题库", Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+        }
+        LaunchedEffect(updates.announce) {
+            if (updates.announce) {
+                updates.announce = false
+                if (!onTop && !book.album && !book.chooser && path == "/") updates.visible = true
+            }
+        }
         val showBack = book.album || path !in listOf("/", "/courses/", "/review/", "/practice/") || current.contains('?')
         BackHandler(enabled = book.album || hasBack || current != "$origin/" || book.busy) { back() }
         Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding().imePadding()) {
             if (!onTop) {
-                Header(showBack, ::back, ::go)
+                Header(showBack, ::back, ::go, updates.available) { updates.visible = true }
                 if (isBook) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp)).background(Paper).padding(4.dp)) {
@@ -175,17 +206,25 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (book.chooser) CaptureSheet(book::dismissChooser, ::selectImage)
+        if (updates.visible) UpdateSheet(updates, ::installUpdate)
     }
 }
 
 @Composable
-private fun Header(showBack: Boolean, back: () -> Unit, go: (String) -> Unit) {
+private fun Header(showBack: Boolean, back: () -> Unit, go: (String) -> Unit,
+                   available: Boolean, updates: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(54.dp).padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回", tint = Ink) }
         else Icon(painterResource(R.drawable.tower), null, Modifier.size(50.dp), tint = Blue)
-        Text("燕园自习室", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Ink)
+        Text("燕园自习室", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Ink, maxLines = 1)
         IconButton(onClick = { go("/search/") }) { Icon(Icons.Outlined.Search, "搜索考点", tint = Muted) }
         IconButton(onClick = { go("/plan/") }) { Icon(Icons.Outlined.CalendarMonth, "90 天计划与设置", tint = Muted) }
+        IconButton(onClick = updates) {
+            Box {
+                Icon(Icons.Outlined.SystemUpdate, if (available) "有更新可用" else "应用与题库更新", tint = if (available) Blue else Muted)
+                if (available) Badge(Modifier.align(Alignment.TopEnd).offset(x = 3.dp))
+            }
+        }
     }
     HorizontalDivider(color = Line)
 }

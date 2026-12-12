@@ -42,4 +42,32 @@ class CardTest {
         assertEquals(setOf("calculus","linear-algebra","probability"), subjects.keys.filter { first.copy(subject=it).math }.toSet())
         assertEquals(setOf("structures","architecture","os","networks"), subjects.keys.filterNot { first.copy(subject=it).math }.toSet())
     }
+
+    @Test fun dueQueueFollowsSubjectOrderAndReviewOutcome() {
+        val early = first.copy(id="early", due=day-1)
+        val later = first.copy(id="later", due=day)
+        val math = first.copy(id="math", subject="calculus", due=day-2)
+        val learned = first.copy(id="known", due=day-5, level=5)
+        val cards = listOf(first, math, later, early, learned)
+        val cs = selectPhotos(cards, day, PhotoFilter.CS, "")
+        assertEquals(listOf(early, later, first, learned), cs.visible)
+        assertEquals(listOf(early, later), cs.pending)
+        assertEquals(listOf(math), selectPhotos(cards, day, PhotoFilter.MATH, "").pending)
+        val after = cards.map { if (it == early) it.reviewed(day,true) else it }
+        assertEquals(listOf(later), selectPhotos(after, day, PhotoFilter.CS, "").pending)
+        val graduated = selectPhotos(cards, day, PhotoFilter.LEARNED, "")
+        assertEquals(listOf(learned), graduated.visible)
+        assertTrue(graduated.pending.isEmpty())
+    }
+
+    @Test fun searchCombinesNoteTitleSubjectAndReasonWithoutChangingCards() {
+        val cpu = first.copy(id="cpu", subject="architecture", title="Cache 映射", note="组号和块号")
+        val cards = listOf(first, cpu)
+        val day2 = day+1
+        val result = selectPhotos(cards, day2, PhotoFilter.ALL, " 408  组成  cache 块号  条件遗漏 ")
+        assertEquals(listOf(cpu), result.pending)
+        assertEquals(listOf(first), selectPhotos(cards, day2, PhotoFilter.CS, "换算").visible)
+        assertTrue(selectPhotos(cards, day2, PhotoFilter.MATH, "Cache").pending.isEmpty())
+        assertEquals(cards, selectPhotos(cards, day2, PhotoFilter.ALL, "  ").pending)
+    }
 }

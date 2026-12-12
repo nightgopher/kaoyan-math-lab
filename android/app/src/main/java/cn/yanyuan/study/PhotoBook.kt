@@ -83,6 +83,18 @@ class PhotoBook(private val app: Application, private val saved: SavedStateHandl
     var chooser by mutableStateOf(false)
         private set
 
+    var filter by mutableStateOf(PhotoFilter.entries.find { it.name == saved.get<String>("filter") } ?: PhotoFilter.ALL)
+        private set
+    var query by mutableStateOf(saved.get<String>("query").orEmpty())
+        private set
+
+    fun filterBy(subject: PhotoFilter = filter, text: String = query) {
+        filter = subject
+        query = text.take(100)
+        saved["filter"] = filter.name
+        saved["query"] = query
+    }
+
     private fun source(): Source {
         val value = saved.get<Bundle>("source") ?: return Source()
         return Source(value.getString("subject").orEmpty(), value.getString("name").orEmpty(),
@@ -124,7 +136,8 @@ class PhotoBook(private val app: Application, private val saved: SavedStateHandl
         saved["album"] = value
     }
 
-    fun show(id: String?) {
+    fun show(id: String?, continuous: Boolean = false) {
+        saved["continuous"] = continuous && id != null
         viewing = id
         saved["view"] = id
     }
@@ -214,13 +227,21 @@ class PhotoBook(private val app: Application, private val saved: SavedStateHandl
         val fresh = cards.none { it.id == card.id }
         update(card)
         cancelEdit()
-        if (fresh) openAlbum(true)
+        if (fresh) {
+            filterBy(PhotoFilter.ALL, "")
+            openAlbum(true)
+        }
         message = if (fresh) "已存入拍照错题，明天首次复习" else "修改已保存"
     }
     fun review(card: Card, correct: Boolean, day: Long) = perform("保存复习记录失败") {
         val next = card.reviewed(day, correct)
         update(next)
-        show(cards.filter { it.dueOn(day) }.minByOrNull { it.due }?.id)
+        // 只有从「开始复习」进入才连续出题，单独点开的题答完回到原筛选列表。
+        if (viewing == card.id) {
+            val following = if (saved.get<Boolean>("continuous") == true)
+                selectPhotos(cards, day, filter, query).pending.firstOrNull() else null
+            show(following?.id, continuous = true)
+        }
         message = when {
             next.learned -> "五次到期复习已完成，照片仍保留"
             correct -> "已记录，下次复习在 " + LocalDate.ofEpochDay(next.due)

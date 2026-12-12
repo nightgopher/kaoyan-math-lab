@@ -4,6 +4,7 @@ const prefix = 'yanyuan-attempt-v1-';
 export const attemptKey = (scope: string, round: number) => prefix + scope + '-' + round;
 
 export interface Attempt {
+  refs?: string[];
   until: number;
   choices: Record<number, number>;
   marks: string[];

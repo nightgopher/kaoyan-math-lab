@@ -1,6 +1,6 @@
 import { written } from '../data/written';
 import type { BankQuestion } from './bank';
-import { selectQuestions, summarize, followUp } from './select';
+import { selectQuestions, savedQuestions, summarize, followUp } from './select';
 import { mountQuiz } from './quiz-engine';
 import { planFor } from '../data/site';
 import { attemptKey, readAttempt, listAttempts, mountSheet, type Attempt } from './attempt';
@@ -18,7 +18,8 @@ const round = paper
     ? 74
     : 72
   : Math.max(1, Math.min(9999, parseInt(params.get('round') || '1', 10) || 1));
-const items = selectQuestions(bank, units, scope, round);
+const fresh = selectQuestions(bank, units, scope, round);
+let items = fresh;
 const hand = paper ? written[round === 74 ? 1 : 0] : [];
 const minutes = paper ? 180 : items.length === 12 ? 30 : 20;
 function titleFor(mode: string, n: number) {
@@ -62,6 +63,17 @@ function tick() {
   if (!sec && !state.finished) finish(true);
 }
 function render() {
+  const restored =
+    state.refs === undefined
+      ? selectQuestions(bank, units, scope, round, true)
+      : savedQuestions(bank, state.refs, fresh.length);
+  el('incompatible').hidden = !!restored;
+  if (!restored) {
+    standby();
+    return;
+  }
+  items = restored;
+  state.refs ??= items.map((q) => q.ref);
   const root = el('questions');
   root.replaceChildren();
   const show = state.finished;
@@ -273,7 +285,7 @@ function finish(auto = false) {
   state.finished = true;
   save();
   recordQuizAttempt('training-' + scope + '-' + round, correct, results);
-  if (!skipped && !paper) completeTask();
+  if (!skipped && !paper) completeTask(task ?? state.task);
   render();
   el('attempt').scrollIntoView();
 }
@@ -295,20 +307,33 @@ function prepare() {
     : budget > minutes
       ? `闭卷作答 ${minutes} 分钟，回看课时和订正 ${budget - minutes - redo} 分钟，再练 ${redo} 分钟。只有闭卷部分计时。`
       : '先独立完成整组题，再看错题解析。有纸笔的话，记下拿不准的题号。';
-  const begin = () => {
+  const begin = (questions = fresh) => {
     const prior = readAttempt(key);
-    if (prior && !prior.finished && prior.until > Date.now()) state = prior;
+    if (
+      prior &&
+      !prior.finished &&
+      prior.until > Date.now() &&
+      (prior.refs === undefined || savedQuestions(bank, prior.refs, fresh.length))
+    )
+      state = prior;
     else {
-      state = { until: Date.now() + minutes * 60000, choices: {}, marks: [], finished: false, task };
+      state = {
+        refs: questions.map((q) => q.ref),
+        until: Date.now() + minutes * 60000,
+        choices: {},
+        marks: [],
+        finished: false,
+        task,
+      };
       save();
     }
     render();
     el('attempt').scrollIntoView();
   };
-  el('begin').onclick = begin;
+  el('begin').onclick = () => begin();
   el('hand').onclick = el('end').onclick = () => finish();
   el('retry').onclick = () => {
-    if (confirm('重新计时会替换当前答卷，历史练习统计和错题仍保留。现在开始吗？')) begin();
+    if (confirm('重新计时会替换当前答卷，历史练习统计和错题仍保留。现在开始吗？')) begin(items);
   };
   const another = el('another') as HTMLAnchorElement;
   another.href = `?scope=${scope}&round=${paper ? (round === 74 ? 72 : 74) : (round % 9999) + 1}`;
@@ -316,6 +341,7 @@ function prepare() {
   const restore = () => {
     const prev = readAttempt(key);
     if (!prev) {
+      el('incompatible').hidden = true;
       standby();
       return;
     }

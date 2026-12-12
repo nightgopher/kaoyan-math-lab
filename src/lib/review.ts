@@ -1,5 +1,6 @@
-import { base, completeTask, unitsOnPage, persist } from '../lib/plan';
+import { base, completeTask, currentTask, unitsOnPage, persist } from '../lib/plan';
 import type { BankQuestion } from '../lib/bank';
+import { readDraft, saveDraft, type QuizDraft } from './quiz-session';
 import { mountQuiz } from '../lib/quiz-engine';
 import { loadProgress, recordReviewResults, todayISO, type WrongItem } from '../lib/progress';
 
@@ -11,6 +12,8 @@ const quizSection = document.querySelector<HTMLElement>('[data-review-quiz]')!;
 const title = document.querySelector<HTMLElement>('[data-review-title]')!;
 const note = document.querySelector<HTMLElement>('[data-review-note]')!;
 let started = false;
+const draftKey = 'yanyuan-review-v1';
+const date = todayISO();
 
 const units = unitsOnPage();
 const filters = document.getElementById('filters')!;
@@ -164,6 +167,16 @@ function render() {
   status.append(line);
   const actions = document.createElement('div');
   actions.className = 'hero-actions';
+  const draft = readDraft(draftKey, bank);
+  const matching = new Set(entries.map(([ref]) => ref));
+  if (draft && draft.index < draft.questions.length && draft.questions.every((q) => matching.has(q.ref))) {
+    const resume = document.createElement('button');
+    resume.className = 'button primary';
+    resume.type = 'button';
+    resume.textContent = `继续上次复习 · 已答 ${draft.choices.length}/${draft.questions.length}`;
+    resume.onclick = () => start(draft.questions.map((q) => q.ref), draft);
+    actions.append(resume);
+  }
   if (due.length) {
     const b = document.createElement('button');
     b.className = 'button primary';
@@ -184,7 +197,7 @@ function render() {
   status.append(actions);
 }
 
-function start(refs: string[]) {
+function start(refs: string[], draft?: QuizDraft) {
   if (started) return;
 
   const questions = refs
@@ -195,7 +208,9 @@ function start(refs: string[]) {
     status.textContent = '当前题库未找到对应题目，原有记录已保留。';
     return;
   }
+  const task = currentTask() ?? draft?.task;
   started = true;
+  note.textContent = '当天离开后，可从错题本继续上次复习。只保存最近一组。';
   document.getElementById('wrong-list')!.hidden = true;
   window.scrollTo(0, 0);
   filters.hidden = status.hidden = true;
@@ -205,7 +220,7 @@ function start(refs: string[]) {
     document.querySelector<HTMLElement>('[data-quiz-root]')!,
     { id: `review-${todayISO()}-${questions.length}`, title: '错题复习', questions },
     (score, total, results) => {
-      completeTask();
+      completeTask(task);
       const p = recordReviewResults(results);
       const next = quizSection.querySelector<HTMLButtonElement>('[data-quiz-next]')!;
       next.hidden = true;
@@ -217,7 +232,27 @@ function start(refs: string[]) {
       const left = Object.keys(p.wrong).length;
       note.textContent = `本轮答对 ${score} / ${total}。${left ? `错题本还剩 ${left} 道，按到期日期回来。` : '错题本清空，全部毕业！'}`;
     },
+    {
+      index: draft?.index ?? 0,
+      choices: draft?.choices ?? [],
+      save(index, choices) {
+        if (index === questions.length) {
+          try {
+            if (date === todayISO()) localStorage.removeItem(draftKey);
+          } catch { /* 本轮已结算。 */ }
+          return;
+        }
+        if (!saveDraft(draftKey, date, { questions, index, choices, task }))
+          note.textContent = '本轮无法续答，请在离开前查看成绩。';
+      },
+    },
   );
 }
 
 render();
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload();
+});
+window.addEventListener('storage', (event) => {
+  if (!started && event.key === draftKey) render();
+});

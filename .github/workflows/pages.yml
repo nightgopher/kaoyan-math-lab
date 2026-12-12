@@ -19,6 +19,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Mirror the latest signed Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq 'select(any(.assets[]; .name == "update.json")) | .tag_name')
+          if [[ "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|content-[0-9]+)$ ]]; then
+            gh release download "$tag" -D public/updates -p update.json -p 'Yanyuan-*.apk' -p 'Yanyuan-content-*.zip' -p 'Yanyuan-*.sha256'
+            (cd public/updates && sha256sum --check *.sha256)
+          fi
       - uses: withastro/action@v3
         with:
           # node --test 直接导入 .ts 数据模块，需要 23.6+/24+ 的原生类型剥离

@@ -123,20 +123,16 @@ private fun Card.whenDue(day: Long): String {
 
 @Composable
 fun Album(book: PhotoBook, day: Long) {
-    val pending = book.cards.filter { it.dueOn(day) }.sortedBy { it.due }
-    var filter by rememberSaveable { mutableIntStateOf(0) }
-    val display = when(filter) {
-        1 -> book.cards.filter { it.math }
-        2 -> book.cards.filterNot { it.math }
-        3 -> book.cards.filter { it.learned }
-        else -> book.cards
-    }.sortedBy { if (it.learned) Long.MAX_VALUE else it.due }
+    val (display, pending) = remember(book.cards, day, book.filter, book.query) {
+        selectPhotos(book.cards, day, book.filter, book.query)
+    }
+    val filtered = book.filter != PhotoFilter.ALL || book.query.isNotBlank()
     LazyColumn(Modifier.fillMaxSize().background(Paper), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(Blue, rounded).padding(19.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("今天待复习", fontSize = 15.sp, color = Color.White.copy(.9f))
+                    Text(if (filtered) "筛选结果 · 今天待复习" else "今天待复习", fontSize = 15.sp, color = Color.White.copy(.9f))
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Outlined.Bookmarks, null, tint = Color.White)
                 }
@@ -144,27 +140,47 @@ fun Album(book: PhotoBook, day: Long) {
                     Text("${pending.size} 道", fontSize = 32.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Button(onClick = {
-                        if (pending.isNotEmpty()) book.show(pending.first().id) else book.choose(Source())
+                        when {
+                            pending.isNotEmpty() -> book.show(pending.first().id, continuous = true)
+                            filtered -> book.filterBy(PhotoFilter.ALL, "")
+                            else -> book.choose(Source())
+                        }
                     }, shape = primaryShape, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue)) {
-                        Text(if (pending.isEmpty()) "拍一题" else "开始复习")
+                        Text(when {
+                            pending.isNotEmpty() -> "开始复习"
+                            filtered -> "清除筛选"
+                            else -> "拍一题"
+                        })
                     }
                 }
                 Text("首次隔天复习，通过后依次间隔 3、7、15、30 天。", color = Tint, fontSize = 12.sp)
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("全部", "数学一", "408", "已掌握").forEachIndexed { i, name ->
-                    FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(name) })
+        if (book.cards.isNotEmpty() || filtered) item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(book.query, { book.filterBy(text = it) }, singleLine = true,
+                    placeholder = { Text("搜题名、科目、错因或笔记", fontSize = 14.sp) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    trailingIcon = {
+                        if (book.query.isNotEmpty()) IconButton(onClick = { book.filterBy(text = "") }) {
+                            Icon(Icons.Outlined.Close, "清空搜索")
+                        }
+                    },
+                    shape = primaryShape, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    PhotoFilter.entries.forEach { opt ->
+                        FilterChip(selected = book.filter == opt, onClick = { book.filterBy(opt) }, label = { Text(opt.label) })
+                    }
                 }
             }
         }
         if (display.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.AddAPhoto, null, tint = Blue, modifier = Modifier.size(38.dp))
-                Text(if (book.cards.isEmpty()) "把纸上的错题也带进复习计划" else "这里还没有题目",
+                Text(if (filtered) "没找到符合条件的错题" else "把纸上的错题也带进复习计划",
                     fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.padding(top = 16.dp))
-                Text("点下方「拍题」，拍照或从相册选图。", fontSize = 14.sp, color = Muted)
+                if (filtered) TextButton(onClick = { book.filterBy(PhotoFilter.ALL, "") }) { Text("查看全部错题") }
+                else Text("点下方「拍题」，拍照或从相册选图。", fontSize = 14.sp, color = Muted)
             }
         }
         items(display, key = { it.id }) { card ->

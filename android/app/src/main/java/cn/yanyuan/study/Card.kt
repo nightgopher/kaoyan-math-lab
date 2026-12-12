@@ -25,3 +25,26 @@ data class Card(
         return copy(level = step, due = day + (intervals.getOrNull(step) ?: 0))
     }
 }
+
+enum class PhotoFilter(val label: String) {
+    ALL("全部"), MATH("数学一"), CS("408"), LEARNED("已掌握")
+}
+
+data class PhotoSelection(val visible: List<Card>, val pending: List<Card>)
+
+fun selectPhotos(cards: List<Card>, day: Long, filter: PhotoFilter, query: String): PhotoSelection {
+    val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val visible = cards.filter { card ->
+        val matches = when (filter) {
+            PhotoFilter.MATH -> card.math
+            PhotoFilter.CS -> !card.math
+            PhotoFilter.LEARNED -> card.learned
+            PhotoFilter.ALL -> true
+        }
+        if (!matches || words.isEmpty()) return@filter matches
+        val fields = listOf(card.title, card.note, card.reason, subjects[card.subject].orEmpty(),
+            if (card.math) "数学一" else "408")
+        words.all { word -> fields.any { it.contains(word, ignoreCase = true) } }
+    }.sortedBy { if (it.learned) Long.MAX_VALUE else it.due }
+    return PhotoSelection(visible, visible.filter { it.dueOn(day) })
+}

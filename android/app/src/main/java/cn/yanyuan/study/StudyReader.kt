@@ -53,6 +53,7 @@ private class OfflineClient(
     val capture: (Source) -> Unit,
 ) : WebViewClient() {
     private val assets = context.assets
+    private val directory = LessonStore(context).directory
 
     private fun missing() = WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
         emptyMap(), ByteArrayInputStream("找不到这份学习资料，请返回上一页".toByteArray()))
@@ -61,7 +62,7 @@ private class OfflineClient(
         val uri = request.url
         if (!uri.local() || request.method != "GET") return missing()
         val path = uri.path.orEmpty().removePrefix("/")
-        if (path.split('/').any { it == ".." || it == "." } || '\\' in path || '\u0000' in path) return missing()
+        if (path.startsWith('/') || path.split('/').any { it == ".." || it == "." } || '\\' in path || '\u0000' in path) return missing()
         val file = when {
             path.isEmpty() || path.endsWith('/') -> path + "index.html"
             '.' !in path.substringAfterLast('/') -> "$path/index.html"
@@ -70,7 +71,8 @@ private class OfflineClient(
         return try {
             val type = mime[file.substringAfterLast('.')].orEmpty().ifEmpty { "application/octet-stream" }
             val encoding = if (type.startsWith("text/") || type.endsWith("javascript") || type.endsWith("json")) "UTF-8" else null
-            WebResourceResponse(type, encoding, assets.open("www/$file"))
+            val stream = if (directory == null) assets.open("www/$file") else directory.resolve(file).inputStream()
+            WebResourceResponse(type, encoding, stream)
         } catch (_: IOException) { missing() }
     }
 
@@ -103,6 +105,7 @@ fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             blockNetworkLoads = true
+            cacheMode = WebSettings.LOAD_NO_CACHE
             setGeolocationEnabled(false)
             setSupportZoom(false)
         }

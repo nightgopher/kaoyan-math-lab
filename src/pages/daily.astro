@@ -1,12 +1,13 @@
 ---
+import UnitIndex from '../components/UnitIndex.astro';
 import Base from '../layouts/Base.astro';
 import { buildBank } from '../lib/bank';
 
 const bank = buildBank();
 ---
-<Base title="每日五题 · 考研数学实验室" description="每天五道题，跨七门课轮转；十分钟热身，保持手感。">
+<Base title="每日五题 · 燕园自习室" description="每天五道题，跨七门课轮转；十分钟热身，保持手感。">
+  <UnitIndex />
   <section class="hero">
-
     <h1>每日五题</h1>
     <p class="lead">数学一与 408 交替出题。完成后记录当天成绩，错题会自动进入错题本。</p>
     <p class="daily-date" data-daily-date aria-live="polite"></p>
@@ -14,8 +15,8 @@ const bank = buildBank();
 
   <section class="quiz" id="quiz" aria-label="每日五题" data-daily-quiz>
     <div class="quiz-head">
-      <h2 data-daily-title>今日五题</h2>
-      <span>一天一套，题目人人相同</span>
+      <h2>今日五题</h2>
+      <span>当天可续答</span>
     </div>
     <div class="quiz-body-root" data-quiz-root>
       <div class="quiz-dots" data-quiz-dots aria-hidden="true"></div>
@@ -24,44 +25,12 @@ const bank = buildBank();
         <button type="button" class="button primary" data-quiz-next hidden>下一题 →</button>
       </div>
     </div>
-    <p class="quiz-storage-note" data-daily-note></p>
+    <p class="quiz-storage-note" data-daily-note>当天离开后，回来可以接着做。</p>
+    <div data-daily-warning role="alert"></div>
   </section>
 
   <script type="application/json" data-bank set:html={JSON.stringify(bank).replace(/</g, '\\u003c')} />
   <script>
-    import { completeTask } from '../lib/plan';
-    import { mountQuiz } from '../lib/quiz-engine';
-    import { loadProgress, recordDaily, todayISO } from '../lib/progress';
-
-    const bank = (JSON.parse(document.querySelector<HTMLScriptElement>('[data-bank]')!.textContent || '{"questions":[]}').questions) as { ref: string; stem: string; options: string[]; answer: number; explain: string; difficulty: string }[];
-    const date = todayISO();
-    document.querySelector<HTMLElement>('[data-daily-date]')!.textContent = date;
-
-    // 按日期确定性轮转：同一天所有人抽到同一套
-    const dayNumber = Date.parse(date) / 86400000;
-    const cs = bank.filter(q=>/^(ds|co|os|net)-/.test(q.ref));
-    const math = bank.filter(q=>!cs.includes(q));
-    const questions = [math,cs,math,cs,dayNumber%2?cs:math].map((pool,i)=>
-      pool[(dayNumber*5 + i*13) % pool.length]
-    );
-
-    const p0 = loadProgress();
-    const done = p0.daily[date];
-    if (done) {
-      document.querySelector<HTMLElement>('[data-daily-note]')!.textContent = `今日已完成：${done.score} / ${done.total}。可以再刷一遍，分数不会重复累计。`;
-    }
-    document.querySelector<HTMLElement>('[data-daily-title]')!.textContent = `今日五题 · ${date}`;
-
-    mountQuiz(
-      document.querySelector<HTMLElement>('[data-quiz-root]')!,
-      { id: `daily-${date}`, title: `每日五题 ${date}`, questions },
-      (score, total, results) => {
-        completeTask();
-        const p = recordDaily(date, score, total, results);
-        const wrong = results.filter((r) => !r.correct && r.ref).length;
-        document.querySelector<HTMLElement>('[data-daily-note]')!.textContent =
-          `今日成绩 ${score} / ${total}（累计得分 ${p.xp}）。${wrong ? `${wrong} 道错题已进错题本。` : '全对，明天见。'}`;
-      },
-    );
+    import '../lib/daily';
   </script>
 </Base>

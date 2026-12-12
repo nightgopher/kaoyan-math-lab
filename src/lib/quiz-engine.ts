@@ -27,8 +27,20 @@ export interface QuizPayload {
 
 const stateMark = { correct: '✔', wrong: '✘' } as const;
 
-export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (score: number, total: number, results: QuizAnswerResult[]) => void): void {
-  let index = 0;
+interface QuizSession {
+  index: number;
+  choices: number[];
+  save: (index: number, choices: number[]) => void;
+}
+
+export function mountQuiz(
+  root: HTMLElement,
+  payload: QuizPayload,
+  onFinish?: (score: number, total: number, results: QuizAnswerResult[]) => void,
+  session?: QuizSession,
+): void {
+  let index = session?.index ?? 0;
+  const choices = session?.choices.slice() ?? [];
   let score = 0;
   let locked = false;
   let finished = false;
@@ -43,7 +55,7 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     payload.questions.forEach((_, i) => {
       const dot = document.createElement('span');
       dot.className = 'quiz-dot';
-      dot.dataset.state = i < index ? (dot.dataset.value === '1' ? 'right' : 'done') : i === index ? 'current' : '';
+      dot.dataset.state = i < index ? 'done' : i === index ? 'current' : '';
       dot.setAttribute('aria-hidden', 'true');
       dots.append(dot);
     });
@@ -80,14 +92,22 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     body.append(feedback);
   }
 
-  function choose(oi: number, btn: HTMLButtonElement) {
+  function evaluate(i: number, oi: number) {
+    const q = payload.questions[i];
+    const correct = oi === q.answer;
+    if (correct) score++;
+    results.push({ index: i, correct, ref: q.ref });
+    dotResult(i, correct ? '1' : '0');
+    return correct;
+  }
+
+  function choose(oi: number, btn: HTMLButtonElement, restoring = false) {
     if (locked) return;
     locked = true;
     const q = payload.questions[index];
-    const correct = oi === q.answer;
-    if (correct) score++;
-    results.push({ index, correct, ref: q.ref });
-    dotResult(index, correct ? '1' : '0');
+    const correct = evaluate(index, oi);
+    choices[index] = oi;
+    if (!restoring) session?.save(index, choices);
 
     const options = body.querySelectorAll<HTMLButtonElement>('.quiz-option');
     options.forEach((b, i) => {
@@ -102,7 +122,7 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     feedback.innerHTML = `<p class="quiz-verdict ${correct ? 'right' : 'wrong'}">${correct ? stateMark.correct + ' 答对了' : stateMark.wrong + ' 答错了'}${correct ? '' : ` · 正确答案是 ${'ABCD'[q.answer] ?? q.answer + 1}`}</p><p class="quiz-explain">${q.explain}</p>`;
     next.hidden = false;
     next.textContent = index === payload.questions.length - 1 ? '查看成绩 →' : '下一题 →';
-    next.focus();
+    if (!restoring) next.focus();
   }
 
   function dotResult(i: number, value: string) {
@@ -110,7 +130,7 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     if (dot) { dot.dataset.value = value; dot.dataset.state = 'done'; }
   }
 
-  function renderSummary() {
+  function renderSummary(restoring = false) {
     finished = true;
     const total = payload.questions.length;
     body.replaceChildren();
@@ -120,21 +140,34 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     body.innerHTML = `<p class="quiz-score-line"><strong>${score}</strong> / ${total}</p><p class="quiz-score-note">${verdict}</p>`;
     next.hidden = false;
     next.textContent = '再练一次';
-    onFinish?.(score, total, results);
+    if (!restoring) onFinish?.(score, total, results);
   }
 
   next.onclick = () => {
     if (finished) {
       index = 0; score = 0; finished = false; results.length = 0;
+      choices.length = 0;
+      session?.save(index, choices);
       renderDots();
       renderQuestion();
       return;
     }
+    if (!locked) return;
     index++;
     if (index < payload.questions.length) renderQuestion();
     else renderSummary();
+    session?.save(index, choices);
   };
 
+  // 仅恢复上一屏的题目或解析，重建成绩时不能再次写入错题本。
   renderDots();
-  renderQuestion();
+  for (let i = 0; i < index; i++) evaluate(i, choices[i]);
+  if (index === payload.questions.length) renderSummary(true);
+  else {
+    renderQuestion();
+    if (choices.length > index) {
+      const oi = choices[index];
+      choose(oi, body.querySelectorAll<HTMLButtonElement>('.quiz-option')[oi], true);
+    }
+  }
 }

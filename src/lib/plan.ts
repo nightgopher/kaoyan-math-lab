@@ -51,8 +51,7 @@ export function checkTask(day: number, index: number, done: boolean) {
   }
   persist(p);
 }
-export function completeTask() {
-  const task = currentTask();
+export function completeTask(task = currentTask()) {
   if (task) checkTask(task.day, task.index, true);
 }
 /** 只在学习者确认后登记套卷分数，读卷、改自评分时不覆盖日历。 */
