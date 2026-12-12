@@ -3,7 +3,7 @@ export interface LabMeta {
   title: string;
   blurb: string;
   /** 实验属于哪门课 */
-  course: 'calculus' | 'linear-algebra' | 'probability';
+  course: 'calculus' | 'linear-algebra' | 'probability' | 'os' | 'architecture';
 }
 
 export const labs: LabMeta[] = [
@@ -15,6 +15,8 @@ export const labs: LabMeta[] = [
   { id: 'matrix', title: '矩阵变换实验室', course: 'linear-algebra', blurb: '输入一个 2×2 矩阵，看网格被拉伸旋转，行列式就是面积伸缩倍数。' },
   { id: 'compose', title: '复合变换实验室', course: 'linear-algebra', blurb: '先做 B 再做 A，交换顺序结果不同——AB ≠ BA 的几何证明。' },
   { id: 'probability', title: '概率模拟实验室', course: 'probability', blurb: '掷骰子、抽样本：大数定律让均值稳定，中心极限定理让直方图长成钟形。' },
+  {id:'cache',course:'architecture',title:'Cache 地址拆分',blurb:'切换容量、块大小与路数，查看标记、组号与块内偏移。'},
+  {id:'paging',course:'os',title:'FIFO 与 LRU 页面置换',blurb:'逐步追踪访问串，比较两种算法的淘汰顺序和缺页次数。'},
 ];
 
 export const labMap = new Map(labs.map((l) => [l.id, l]));

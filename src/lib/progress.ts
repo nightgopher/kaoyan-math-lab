@@ -10,6 +10,8 @@ export interface QuizRecord {
 
 /** 错题本条目，ref 形如 `${quizId}#${题目下标}` */
 export interface WrongItem {
+  reason?: string;
+  memo?: string;
   count: number;      // 累计答错次数
   streak: number;     // 复习连续答对次数
   interval: number;   // 当前复习间隔（天）
@@ -30,7 +32,14 @@ export interface SprintProgress {
   answers: Record<string, { firstCorrect: boolean; choice: number }>;
 }
 
+export interface PlanDay {
+  checked: number[];
+  note?: string;
+  score?: number;
+}
+
 export interface ProgressData {
+  plan: { start: string; hours: number; entries: Record<number, PlanDay> };
   version: 1;
   sprint: SprintProgress;
   /** 课时 id -> 完成时间戳 */
@@ -53,7 +62,7 @@ const KEY = 'kaoyan-math-progress-v1';
 export const REVIEW_LADDER = [1, 3, 7, 15, 30];
 
 export function emptyProgress(): ProgressData {
-  return { version: 1, sprint: { current: '', answers: {}, study: 'sprint-limit#intro', passed: {} }, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
+  return { version: 1, plan: { start: '', hours: 5, entries: {} }, sprint: { current: '', answers: {}, study: 'sprint-limit#intro', passed: {} }, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
 }
 
 let memoryFallback: ProgressData | null = null;
@@ -66,7 +75,13 @@ export function loadProgress(): ProgressData {
     const data = JSON.parse(raw) as Partial<ProgressData>;
     if (data?.version !== 1) return emptyProgress();
     return {
+      // 同一份进度可能来自功能更多的本机版，更新已知字段时保留其他记录。
+      ...data,
       version: 1,
+      plan: {
+        start: data.plan?.start ?? '', hours: data.plan?.hours ?? 5,
+        entries: data.plan?.entries ?? {},
+      },
       sprint: {
         current: data.sprint?.current ?? '', answers: data.sprint?.answers ?? {},
         study: data.sprint?.study ?? 'sprint-limit#intro', passed: data.sprint?.passed ?? {},
@@ -110,7 +125,7 @@ export function touchDay(p: ProgressData): void {
 export function computeStreak(days: string[]): number {
   if (!days.length) return 0;
   const set = new Set(days);
-  let cursor = new Date();
+  let cursor = new Date(todayISO());
   if (!set.has(cursor.toISOString().slice(0, 10))) {
     cursor = new Date(cursor.getTime() - DAY_MS);
     if (!set.has(cursor.toISOString().slice(0, 10))) return 0;
@@ -167,12 +182,14 @@ function markWrong(p: ProgressData, ref: string): void {
 }
 
 /** 复习结算：答对沿阶梯升级（毕业即移出），答错退回重来 */
-export function recordReviewResults(results: QuizAnswerResult[]): ProgressData {
+export function recordReviewResults(results: QuizAnswerResult[], now = Date.now()): ProgressData {
   const p = loadProgress();
   for (const r of results) {
     if (!r.ref || !p.wrong[r.ref]) continue;
     const item = p.wrong[r.ref];
-    item.last = Date.now();
+    // 提前重做可以检验理解，只有到期后的独立回忆才算一次升档。
+    if (r.correct && now < item.due) continue;
+    item.last = now;
     if (r.correct) {
       item.streak += 1;
       const next = REVIEW_LADDER[Math.min(item.streak, REVIEW_LADDER.length - 1)];
@@ -181,12 +198,13 @@ export function recordReviewResults(results: QuizAnswerResult[]): ProgressData {
         continue;
       }
       item.interval = next;
-      item.due = Date.now() + next * DAY_MS;
+      item.due = now + next * DAY_MS;
       p.xp += 1;
     } else {
+      item.count += 1;
       item.streak = 0;
       item.interval = REVIEW_LADDER[0];
-      item.due = Date.now() + REVIEW_LADDER[0] * DAY_MS;
+      item.due = now + REVIEW_LADDER[0] * DAY_MS;
     }
   }
   touchDay(p);

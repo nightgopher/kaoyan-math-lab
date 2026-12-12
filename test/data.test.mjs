@@ -10,7 +10,7 @@ import katex from 'katex';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const lessonsDir = join(root, 'src', 'content', 'lessons');
-const LAB_IDS = new Set(['derivative', 'riemann', 'taylor', 'matrix', 'probability', 'limit-cases', 'mvt', 'compose']);
+const LAB_IDS = new Set(['derivative', 'riemann', 'taylor', 'matrix', 'probability', 'limit-cases', 'mvt', 'compose', 'cache', 'paging']);
 
 test('课程数据：章节 id 唯一且序号递增', () => {
   for (const c of courses) {
@@ -26,7 +26,7 @@ test('课程数据：章节 id 唯一且序号递增', () => {
     }
     assert.equal(chapterOf(c.id, c.chapters[0].id), c.chapters[0]);
   }
-  assert.equal(courseMap.size, 3);
+  assert.equal(courseMap.size, 7);
 });
 
 test('实验室注册表：id 与页面组件一一对应', () => {
@@ -142,7 +142,7 @@ test('课时：路径、归属、引用与正文公式全部一致', () => {
   }
 });
 
-test('课时分布：三门课各有课时，且实验室都被引用', () => {
+test('课时分布：七门课各有课时，且实验室都被引用', () => {
   const files = walk(lessonsDir);
   const usedLabs = new Set();
   const usedCourses = new Set();
@@ -153,7 +153,7 @@ test('课时分布：三门课各有课时，且实验室都被引用', () => {
     const meta = parseFrontmatter(text, rel);
     for (const lab of meta.labs ?? []) usedLabs.add(lab);
   }
-  assert.deepEqual([...usedCourses].sort(), ['calculus', 'linear-algebra', 'probability']);
+  assert.deepEqual([...usedCourses].sort(), ['architecture', 'calculus', 'linear-algebra', 'networks', 'os', 'probability', 'structures']);
   for (const lab of labs) assert.ok(usedLabs.has(lab.id), `实验室 ${lab.id} 没有任何课时引用`);
 });
 

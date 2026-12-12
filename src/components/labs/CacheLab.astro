@@ -1,0 +1,40 @@
+<section class="lab" id="lab-cache" aria-label="Cache 地址拆分实验">
+  <h3>把一个地址拆成三段</h3>
+  <p>按字节编址，地址为 32 位。试着把路数翻倍，预测哪一段会缩短一位。</p>
+  <div class="lab-toolbar">
+    <label>地址 0x<input size="9" maxlength="8" value="000040C7" id="cache-hex" spellcheck="false" /></label>
+    <label>容量<select id="cache-kib">{[8,16,32,64].map(n=><option selected={n===32} value={n}>{n} KiB</option>)}</select></label>
+    <label>块大小<select id="cache-size">{[16,32,64,128].map(n=><option selected={n===64} value={n}>{n} B</option>)}</select></label>
+    <label>相联度<select id="cache-ways">{[1,2,4,8].map(n=><option selected={n===4} value={n}>{n} 路</option>)}</select></label>
+  </div>
+  <div id="segments">{['标记','组号','块内偏移'].map(name=><div><span>{name}</span><code></code><strong></strong></div>)}</div>
+  <p class="lab-message" id="cache-info" role="status"></p>
+</section>
+<script>
+  import {splitAddress} from '../../lib/memory';
+  const get=(id:string)=>document.querySelector<HTMLInputElement>('#cache-'+id)!.value;
+  const info=document.getElementById('cache-info')!;
+  const fields=document.getElementById('segments')!;
+  function calculate(){
+    const hex=get('hex').trim();
+    fields.hidden=!/^[0-9a-f]{1,8}$/i.test(hex);
+    if(fields.hidden){info.textContent='请输入 1 到 8 位十六进制数字，可使用 0–9 和 A–F。';return}
+    const size=Number(get('size')),ways=Number(get('ways')),kib=Number(get('kib'));
+    const parts=splitAddress(parseInt(hex,16),kib,size,ways);
+    parts.forEach(({length,text,value},i)=>{
+      const cell=fields.children[i];
+      cell.querySelector('code')!.textContent=text;
+      cell.querySelector('strong')!.textContent=`${length} 位 · 值为 ${value}`;
+    });
+    info.textContent=`共 ${kib*1024/size} 行 ÷ ${ways} 路 = ${kib*1024/size/ways} 组。该地址映射到第 ${parts[1].value} 组（从 0 起），距离块首 ${parts[2].value} 字节。`;
+  }
+  document.getElementById('lab-cache')!.oninput=calculate;
+  calculate();
+</script>
+<style>
+#cache-hex{border:1px solid var(--line);padding:7px;border-radius:6px;font-family:monospace;max-width:110px}
+#segments{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:20px 0 0}
+#segments div{display:grid;background:white;padding:14px;border-radius:8px;gap:6px;font-size:14px;min-width:0}
+#segments code{font-size:.95rem;color:var(--primary);overflow-wrap:anywhere}
+@media(max-width:720px){#segments{grid-template-columns:1fr}}
+</style>

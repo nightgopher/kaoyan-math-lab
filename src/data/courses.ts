@@ -1,4 +1,4 @@
-export type CourseId = 'calculus' | 'linear-algebra' | 'probability';
+export type CourseId = 'calculus' | 'linear-algebra' | 'probability' | 'structures' | 'architecture' | 'os' | 'networks';
 
 export interface Chapter {
   /** 章节短名，课时文件目录必须使用同一 id */
@@ -29,7 +29,7 @@ export const courses: Course[] = [
     short: '高数',
     weight: '约 56%',
     hue: 262,
-    tagline: '函数是主角，极限是语言，微积分是武器库。',
+    tagline: '函数是主角，极限是语言，微积分描述变化与累积。',
     chapters: [
       {
         id: '01-limits', num: 1, title: '函数、极限、连续',
@@ -151,6 +151,57 @@ export const courses: Course[] = [
         brief: '从样本推断总体',
         points: ['总体、样本与统计量', '三大抽样分布（χ²、t、F）', '正态总体的抽样分布结论', '矩估计与最大似然估计', '区间估计', '假设检验'],
       },
+    ],
+  },
+  {
+    id: 'structures', name: '数据结构', short: '数据结构', weight: '', hue: 262,
+    tagline: '从时间复杂度出发，练习手写算法、树与图。',
+    chapters: [
+      {"id":"01-cost","num":1,"title":"算法复杂度与递推","brief":"循环次数 · 递归深度","points":["循环次数","递归深度","渐近界"]},
+      {"id":"02-list","num":2,"title":"线性表与双指针","brief":"顺序表 · 单链表","points":["顺序表","单链表","双指针"]},
+      {"id":"03-stack","num":3,"title":"栈、队列与数组","brief":"出栈序列 · 循环队列","points":["出栈序列","循环队列","压缩存储"]},
+      {"id":"04-string","num":4,"title":"串匹配与前缀函数","brief":"模式匹配 · 最长公共前后缀","points":["模式匹配","最长公共前后缀","KMP"]},
+      {"id":"05-tree","num":5,"title":"二叉树与哈夫曼树","brief":"遍历还原 · 完全二叉树","points":["遍历还原","完全二叉树","带权路径长度"]},
+      {"id":"06-graph","num":6,"title":"图的遍历与最短路","brief":"BFS 与 DFS","points":["BFS 与 DFS","最小生成树","拓扑排序"]},
+      {"id":"07-search","num":7,"title":"折半查找、平衡树与散列","brief":"判定树 · AVL","points":["判定树","AVL 旋转","B 树","散列表"]},
+      {"id":"08-sort","num":8,"title":"内部排序与外部归并","brief":"稳定性 · 堆调整","points":["稳定性","堆调整","归并趟数"]},
+    ],
+  },
+  {
+    id: 'architecture', name: '计算机组成原理', short: '计组', weight: '', hue: 262,
+    tagline: '从机器数到指令执行，逐级计算时间与空间开销。',
+    chapters: [
+      {"id":"01-performance","num":1,"title":"性能指标与指令时间","brief":"主频 · CPI","points":["主频","CPI","加速比"]},
+      {"id":"02-number","num":2,"title":"补码与浮点表示","brief":"符号扩展 · 溢出","points":["符号扩展","溢出","IEEE754"]},
+      {"id":"03-memory","num":3,"title":"主存、Cache 与地址划分","brief":"存储芯片 · 组相联","points":["存储芯片","组相联","命中率"]},
+      {"id":"04-isa","num":4,"title":"指令格式与寻址","brief":"地址码 · 有效地址","points":["地址码","有效地址","字节序"]},
+      {"id":"05-cpu","num":5,"title":"数据通路与流水线","brief":"指令周期 · 数据相关","points":["指令周期","数据相关","流水线停顿"]},
+      {"id":"06-bus","num":6,"title":"总线带宽与传输","brief":"数据宽度 · 同步时序","points":["数据宽度","同步时序","有效带宽"]},
+      {"id":"07-io","num":7,"title":"中断、DMA 与设备传送","brief":"程序查询 · 中断响应","points":["程序查询","中断响应","DMA"]},
+    ],
+  },
+  {
+    id: 'os', name: '操作系统', short: '操作系统', weight: '', hue: 262,
+    tagline: '画出进程时间轴，跟踪资源申请和虚拟地址转换。',
+    chapters: [
+      {"id":"01-process","num":1,"title":"进程、线程与状态转换","brief":"系统调用 · 进程控制块","points":["系统调用","进程控制块","上下文切换"]},
+      {"id":"02-schedule","num":2,"title":"处理器调度与周转时间","brief":"先来先服务 · 短作业优先","points":["先来先服务","短作业优先","时间片轮转"]},
+      {"id":"03-sync","num":3,"title":"信号量与进程同步","brief":"临界区 · P/V","points":["临界区","P/V 操作","生产者消费者"]},
+      {"id":"04-deadlock","num":4,"title":"死锁与安全序列","brief":"必要条件 · 资源分配","points":["必要条件","资源分配","安全性判断"]},
+      {"id":"05-paging","num":5,"title":"虚拟内存与页面置换","brief":"逻辑地址 · TLB","points":["逻辑地址","TLB","缺页与置换"]},
+      {"id":"06-file","num":6,"title":"文件索引与磁盘调度","brief":"索引结点 · 文件分配","points":["索引结点","文件分配","磁盘调度"]},
+    ],
+  },
+  {
+    id: 'networks', name: '计算机网络', short: '计网', weight: '', hue: 262,
+    tagline: '沿数据传输路径，分层分析时延、地址与协议。',
+    chapters: [
+      {"id":"01-delay","num":1,"title":"网络分层与时延","brief":"协议层次 · 发送时延","points":["协议层次","发送时延","存储转发"]},
+      {"id":"02-physical","num":2,"title":"物理层与信道容量","brief":"码元 · 波特率","points":["码元","波特率","奈奎斯特与香农"]},
+      {"id":"03-link","num":3,"title":"数据链路层与滑动窗口","brief":"帧校验 · 回退 N 帧","points":["帧校验","回退 N 帧","选择重传","交换机"]},
+      {"id":"04-ip","num":4,"title":"IP 编址与路由转发","brief":"CIDR · 最长前缀匹配","points":["CIDR","最长前缀匹配","分片"]},
+      {"id":"05-tcp","num":5,"title":"TCP 序号与拥塞控制","brief":"累计确认 · 流量控制","points":["累计确认","流量控制","慢开始"]},
+      {"id":"06-app","num":6,"title":"DNS、HTTP 与应用层","brief":"域名解析 · 持久连接","points":["域名解析","持久连接","邮件协议"]},
     ],
   },
 ];

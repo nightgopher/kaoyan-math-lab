@@ -1,0 +1,113 @@
+---
+/* 90 天日历与独立的数学一专项共用入口，保留专项的整日路线。 */
+---
+<template id="math-schedule">
+  <h2 id="math-budget"></h2>
+  <div id="regular-math">
+    <div class="dayline"><b>30 分钟</b><div><strong>定位薄弱点</strong><p>三科各 4 题。测过的同学可以直接重算两道失分题。</p></div><button class="button" data-stage="diag">诊断 →</button></div>
+    <div class="dayline"><b id="math-study"></b><div><strong>按错因补课</strong><p>优先补失分较多的章节。读完例题，盖住解答再写关键步骤。</p></div><button class="button" data-stage="learn">专题 →</button></div>
+    <div class="dayline"><b>20 分钟</b><div><strong>换题检验</strong><p>在纸上独立做同类题，核对步骤，写出下次需要检查的条件。</p></div><button class="button" data-stage="drill">笔算 →</button></div>
+  </div>
+  <div class="dayline" id="timed-math" hidden><b>180 分钟</b><div><strong>独立做一套卷</strong><p>选择填空 75 分钟，手写解答题 95 分钟，最后 10 分钟检查。</p></div><button class="button" data-stage="exam">选卷 →</button></div>
+  <details id="full-math-day"><summary>另有一整天复习数学时，查看 8 小时路线</summary></details>
+</template>
+<script>
+  import { currentTask, registerScore } from '../lib/plan';
+  import { loadProgress } from '../lib/progress';
+  import { points, type Attempt } from '../lib/math1-score';
+
+  // 数一卷有独立存档。只接受本学习日指定、已交且已核完步骤的卷子。
+  function paperScore(template: HTMLTemplateElement) {
+    try {
+      const data = JSON.parse(localStorage.getItem('math1-practice-v1') ?? 'null');
+      if (!data || data.selected !== template.dataset.paper) return;
+      const a: Attempt = data.exams[data.selected];
+      if (!a?.submitted || !Object.values(a.answers).some(v => v.trim())) return;
+      const questions = template.content.querySelectorAll<HTMLTemplateElement>('[data-question]');
+      if (!questions.length) return;
+      let score = 0;
+      for (const [i,q] of Array.from(questions).entries()) {
+        const steps = Array.from(q.content.querySelectorAll<HTMLElement>('[data-points]'), n=>Number(n.dataset.points));
+        if (steps.length && a.answers[i]?.trim() && !a.reviewed.includes(i)) return;
+        score += points(a,i,Number(q.dataset.key),steps);
+      }
+      return score;
+    } catch { return; }
+  }
+
+  function connectMath() {
+    const template = document.querySelector<HTMLTemplateElement>('#math-schedule');
+    if (!template) return;
+    const task = currentTask();
+    const planned = task?.index === 0 && (task.day === 71 || task.day === 73);
+    const paper = task?.day === 73 ? 'b' : 'a';
+    const tab = (view: string) => document.querySelector<HTMLButtonElement>(`#m-tabs [data-view="${view}"]`);
+    const original = document.querySelector('#m-home > h2');
+    const rows = document.querySelectorAll('#m-home > .dayline');
+    if (original && rows.length) {
+      original.before(template.content.cloneNode(true));
+      const minutes = planned ? 180 : 24 * loadProgress().plan.hours;
+      document.getElementById('math-budget')!.textContent = planned
+        ? `第 ${task.day} 天 · 数学一 ${paper.toUpperCase()} 卷` : `常规日 · 数学一 ${minutes} 分钟`;
+      document.getElementById('regular-math')!.hidden = planned;
+      document.getElementById('timed-math')!.hidden = !planned;
+      document.getElementById('math-study')!.textContent = `${minutes - 50} 分钟`;
+      const full = document.getElementById('full-math-day')!;
+      const description = original.nextElementSibling;
+      full.append(original);
+      if (description?.matches('p')) full.append(description);
+      full.append(...rows);
+      document.querySelectorAll<HTMLButtonElement>('#m-home [data-stage]').forEach(b => {
+        b.onclick = () => tab(b.dataset.stage!)?.click();
+      });
+    }
+    if (planned) {
+      const finish = document.querySelector<HTMLButtonElement>('#finish-task')!;
+      finish.hidden = true;
+      const exam = document.getElementById('m-exam')!;
+      const results = document.getElementById('m-results')!;
+      const order = Array.from(document.querySelectorAll<HTMLTemplateElement>('[data-paper]'));
+      const index = order.findIndex(p => p.dataset.paper === paper);
+      if (index < 0) return;
+      const allowRegistration = () => {
+        const score = results.hidden ? undefined : paperScore(order[index]);
+        finish.hidden = score === undefined;
+        if (score === undefined) return;
+        finish.textContent = `登记 ${score} 分并完成任务`;
+        finish.disabled = false;
+        finish.onclick = () => {
+          if (score !== paperScore(order[index])) {
+            alert('这份答卷已更新，请刷新后再次核对。');
+            return;
+          }
+          if (!confirm(`确认用数学一 ${paper.toUpperCase()} 卷估分 ${score} 分更新第 ${task.day} 天的记录？`)) return;
+          registerScore(task.day,task.index,score);
+          finish.textContent = `已登记 ${score} 分`;
+          finish.disabled = true;
+        };
+      };
+      new MutationObserver(allowRegistration).observe(results,{childList:true,attributes:true,attributeFilter:['hidden']});
+      allowRegistration();
+      // 选卷页在每次切回时重建，按原卷序标出本次任务，不触碰作答状态。
+      const highlight = () => {
+        const options = exam.querySelectorAll('.diagnosis');
+        const row = options[index];
+        if (!row || exam.querySelector('[data-planned]')) return;
+        row.setAttribute('data-planned','');
+        row.querySelector('strong')?.prepend(`第 ${task.day} 天 · `);
+        if (row !== options[0]) options[0].before(row);
+      };
+      new MutationObserver(highlight).observe(exam,{ childList:true });
+      highlight();
+    }
+    if ((planned || new URLSearchParams(location.search).get('view') === 'exam')
+       && !document.getElementById('m-clock')) tab('exam')?.click();
+  }
+  if (document.readyState === 'loading' || document.readyState === 'interactive')
+    document.addEventListener('DOMContentLoaded', connectMath, {once:true});
+  else connectMath();
+</script>
+<style is:global>
+.math1-running #finish-task{display:none}
+#m-exam [data-planned] strong{color:var(--primary)}
+</style>

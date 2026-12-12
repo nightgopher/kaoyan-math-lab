@@ -9,6 +9,8 @@ import MatrixLab from '../../components/labs/MatrixLab.astro';
 import ProbabilityLab from '../../components/labs/ProbabilityLab.astro';
 import LimitCasesLab from '../../components/labs/LimitCasesLab.astro';
 import MvtLab from '../../components/labs/MvtLab.astro';
+import PagingLab from '../../components/labs/PagingLab.astro';
+import CacheLab from '../../components/labs/CacheLab.astro';
 import ComposeLab from '../../components/labs/ComposeLab.astro';
 import { courseMap, chapterOf } from '../../data/courses';
 import { labMap } from '../../data/labs';
@@ -26,7 +28,7 @@ const chapter = chapterOf(lesson.data.course, lesson.data.chapter);
 const lessonLabs = lesson.data.labs.map((id) => labMap.get(id)).filter(Boolean);
 const labComponents: Record<string, typeof DerivativeLab> = {
   derivative: DerivativeLab, riemann: RiemannLab, taylor: TaylorLab, matrix: MatrixLab, probability: ProbabilityLab,
-  'limit-cases': LimitCasesLab, mvt: MvtLab, compose: ComposeLab,
+  'limit-cases': LimitCasesLab, mvt: MvtLab, compose: ComposeLab, cache:CacheLab, paging:PagingLab,
 };
 
 const ordered = await allLessons();
@@ -37,7 +39,7 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
 <Base title={`${lesson.data.title} · ${course.name} · 考研数学实验室`} description={lesson.data.subtitle}>
   <article class="lesson" data-lesson-id={lesson.id}>
     <nav class="breadcrumb" aria-label="面包屑">
-      <a href={`${import.meta.env.BASE_URL}course/${course.id}/`}>{course.name}</a>
+      <a href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + `course/${course.id}/`}>{course.name}</a>
       <span>/</span>
       {chapter && <span>第 {chapter.num} 章 · {chapter.title}</span>}
       <span>/</span>
@@ -47,7 +49,7 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
     <header class="lesson-header">
       <div class="lesson-topline">
         <span>{course.short} · 第 {chapter?.num} 章 · 课时 {lesson.data.order}</span>
-        <span class="reading-tag">约 {lesson.data.minutes} 分钟 · 正文 + 实验 + 练习</span>
+        <span class="reading-tag">约 {lesson.data.minutes} 分钟 · {lessonLabs.length?'正文 + 实验 + 练习':'正文 + 练习'}</span>
       </div>
       <h1>{lesson.data.title}</h1>
       <p class="lead">{lesson.data.subtitle}</p>
@@ -66,7 +68,7 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
         })}
         <details class="explanation">
           <summary>实验是真实计算还是演示动画？</summary>
-          <p>函数值、行列式、特征值都由本页面用精确公式实时计算；概率实验使用浏览器内置的真随机数做蒙特卡洛模拟。没有预制动画，你看到的就是算出来的。</p>
+          <p>数学和计组按输入参数计算，页面置换逐步执行对应算法，概率实验在本机随机抽样。</p>
         </details>
       </section>
     )}
@@ -81,19 +83,29 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
 
     <nav class="lesson-footer-nav" aria-label="上一篇下一篇">
       {prev ? <a class="button" href={lessonPath(prev)}>← {prev.data.title}</a> : <span></span>}
-      {next ? <a class="button" href={lessonPath(next)}>{next.data.title} →</a> : <a class="button" href="/">返回首页</a>}
+      {next ? <a class="button" href={lessonPath(next)}>{next.data.title} →</a> : <a class="button" href={import.meta.env.BASE_URL}>返回首页</a>}
     </nav>
   </article>
 
   <script>
+    import { checkTask, currentTask } from '../../lib/plan';
     import { loadProgress, recordLesson } from '../../lib/progress';
 
     const article = document.querySelector<HTMLElement>('[data-lesson-id]')!;
     const lessonId = article.dataset.lessonId!;
     const checkbox = document.getElementById('lesson-complete') as HTMLInputElement;
     const p0 = loadProgress();
-    checkbox.checked = Boolean(p0.completed[lessonId]);
-    checkbox.addEventListener('change', () => { recordLesson(lessonId, checkbox.checked); });
+    const task = currentTask();
+    if (task) {
+      const label = document.querySelector('label[for="lesson-complete"]')!;
+      label.textContent = `我已完成第 ${task.day} 天的本课任务`;
+      checkbox.checked = p0.plan.entries[task.day]?.checked.includes(task.index) ?? false;
+      document.getElementById('finish-task')!.addEventListener('click', () => recordLesson(lessonId, true));
+    } else checkbox.checked = Boolean(p0.completed[lessonId]);
+    checkbox.addEventListener('change', () => {
+      if (!task || checkbox.checked) recordLesson(lessonId, checkbox.checked);
+      if (task) checkTask(task.day, task.index, checkbox.checked);
+    });
     // 记住最后访问的课时，首页“继续”用
     try { localStorage.setItem('kaoyan-math-last-lesson', (import.meta.env.BASE_URL.replace(/\/?$/, '/')) + `lesson/${lessonId}`); } catch { /* 存储不可用时忽略 */ }
   </script>

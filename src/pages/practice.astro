@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import UnitIndex from '../components/UnitIndex.astro';
+import {courses} from '../data/courses';
+import {buildBank} from '../lib/bank';
+import {withBase} from '../lib/lessons-server';
+const bank=buildBank();
+---
+<Base title="刷题训练 · 燕园自习室">
+  <UnitIndex/>
+  <section id="picker">
+    <div class="heading"><div><h1>刷题训练</h1><p>先闭卷作答，再看解析和错题对应的课时。诊断只反映这组题的掌握情况。</p></div>
+    <a class="button primary" href={withBase('daily/')}>每日五题</a></div>
+    <section id="resume" class="paper" hidden>
+      <h2>上次的训练</h2><div id="drafts"></div>
+    </section>
+    <div class="training">
+      <article><h2>基础诊断</h2><p>两科各 12 题，每科用 30 分钟摸底。交卷后回看薄弱章节，再做同一课时的其他题。</p>
+        <div class="tablinks"><a href="?scope=math">数学一诊断</a><a href="?scope=cs">408 诊断</a><a href="?scope=mix">双科十题</a></div>
+      </article>
+      <article><h2>分科练习</h2><p>每组 10 题。点击开始后计时 20 分钟，离开页面也会继续计时。</p>
+        <div class="tablinks">{courses.map(c=><a href={'?scope='+c.id}>{c.short}</a>)}</div>
+      </article>
+      <article id="papers"><h2>限时套卷</h2>
+        <p>数学一、408 各两套，单卷 180 分钟。408 从随堂题组卷，另配 7 道手写题。两科都使用站内练习，成绩仅供复盘。</p>
+        <div class="tablinks">
+          <a href={withBase('math1/?view=exam')}>数学一 A / B 卷</a>
+          <a href="?scope=paper&round=72">408 A 卷</a><a href="?scope=paper&round=74">408 B 卷</a>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section id="attempt" hidden>
+    <div class="heading"><div><h1 id="quiz-name"></h1><p id="brief"></p></div><a href={withBase('practice/')}>全部训练</a></div>
+    <div id="intro" class="paper" hidden>
+      <h2 id="duration"></h2><p id="allocation"></p>
+      <p class="subtle">开始后会自动保存作答。离开页面仍会计时，到时自动交卷。未答题不得分，不进入错题本。</p>
+      <p id="expired" role="status" hidden>上次计时已结束，空卷未计入成绩。可以重新开始。</p>
+      <button class="button primary" id="begin">开始计时</button>
+    </div>
+    <div id="clockbar" hidden>
+      <div class="timer-line"><button class="button" id="card-toggle" aria-controls="card" aria-expanded="false">答题卡</button><span id="answered"></span><strong id="clock" aria-label="剩余时间"></strong><button class="button primary" id="hand">交卷</button></div>
+      <div id="card" hidden>
+        <div id="numbers"></div>
+        <div class="tools"><span class="subtle">✓ 已答　空白为未答</span><button class="button" id="skip">定位未答题</button><button class="button" id="written" hidden>跳到手写题</button></div>
+      </div>
+    </div>
+    <div id="result" hidden aria-live="polite">
+      <h2 id="grade"></h2><p id="comment"></p>
+      <div id="areas"></div>
+      <div class="tools">
+        <button class="button primary" id="more" hidden></button>
+        <button class="button" id="jump" hidden>核对手写题</button>
+        <button class="button primary" id="save-score" hidden>登记得分并完成任务</button>
+        <a class="button" href={withBase('review/')}>查看错题本</a><button class="button" id="retry">再练一次</button><a id="another" class="button">换一组题</a></div>
+    </div>
+    <section class="quiz" id="follow-up" hidden>
+      <div class="quiz-head"><h2>薄弱课时再练</h2><span>单独计分，保留原卷成绩</span></div>
+      <div data-quiz-root>
+        <div class="quiz-dots" data-quiz-dots aria-hidden="true"></div>
+        <div data-quiz-body></div>
+        <div class="quiz-actions"><button class="button primary" data-quiz-next hidden>下一题</button></div>
+      </div>
+      <p class="subtle" id="follow-note" role="status"></p>
+    </section>
+    <form id="questions"></form>
+    <button id="end" class="button primary" hidden>交卷看解析</button>
+    <a id="top-score" href="#result" hidden>返回成绩</a>
+  </section>
+  <script type="application/json" data-bank set:html={JSON.stringify(bank.questions).replace(/</g,'\\u003c')}/>
+  <script src="../lib/practice.ts"></script>
+</Base>
+<style is:global>
+.training article{border-top:1px solid var(--line);padding:24px 0}
+.training h2{margin:0;font-size:1.2rem}
+.training p,#comment{font-size:.94rem;color:var(--muted)}
+#attempt{max-width:862px;margin:auto}
+#resume,#intro{margin:18px 0 26px}
+#resume h2,#intro h2{margin:0;font-size:1.18rem}
+#drafts a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0 0}
+#clockbar{position:sticky;top:0;background:white;z-index:4;border-bottom:1px solid var(--line)}
+.timer-line{display:flex;align-items:center;gap:14px;padding:12px 0}
+#answered,#clock{font-variant-numeric:tabular-nums}
+#card{padding-bottom:16px;max-height:60vh;overflow:auto}
+#numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin-bottom:14px}
+#numbers .button{padding:6px 0;font-variant-numeric:tabular-nums}
+#numbers .done{background:var(--tint);color:var(--primary)}
+#questions article,#follow-up{scroll-margin-top:78px}
+@media(max-width:540px){
+ .timer-line{gap:8px;font-size:.86rem}
+ .timer-line .button{padding:8px 10px}
+ #clockbar #clock{font-size:1rem}
+ #result .tools .button{flex-grow:1}
+}
+#clock{margin-left:auto;color:var(--primary);font-size:1.15rem}
+#questions article{padding:24px 0;border-bottom:1px solid var(--line)}
+#questions h3{font-size:1rem;line-height:1.85;text-wrap:wrap;overflow-x:auto;font-weight:550}
+#questions label{padding:10px;display:flex;gap:12px;border:1px solid var(--line);border-radius:8px;margin-top:8px;align-items:center;cursor:pointer}
+#questions label > span,#questions p{overflow-x:auto}
+#questions label:has(:checked){border-color:var(--primary);background:var(--tint)}
+#questions input{accent-color:var(--primary);width:17px;height:17px;flex:none}
+#questions .solution{background:var(--surface);padding:18px;border-radius:10px;margin-top:14px}
+#questions .solution p{font-size:.92rem}
+#questions .solution b{color:var(--success)}
+#questions .solution .missed{color:var(--danger)}
+#areas{margin-bottom:18px}
+#areas a{display:inline-block;margin:4px 16px 4px 0}
+#result{margin-top:20px;padding:20px;background:var(--surface);border-radius:12px}
+#grade{margin:0;font-size:1.35rem}
+#end,#top-score{margin-top:18px}
+</style>

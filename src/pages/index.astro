@@ -1,156 +1,90 @@
 ---
 import Base from '../layouts/Base.astro';
-import { courses } from '../data/courses';
-import { labs } from '../data/labs';
-import { EXAM_DATE, EXAM_DATE_NOTE, PHASES } from '../data/site';
-import { allLessons, lessonPath } from '../lib/lessons-server';
-
-const lessons = await allLessons();
-const lessonCountByCourse = new Map<string, number>();
-for (const l of lessons) lessonCountByCourse.set(l.data.course, (lessonCountByCourse.get(l.data.course) ?? 0) + 1);
-
+import Mark from '../components/Mark.astro';
+import UnitIndex from '../components/UnitIndex.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const lessonIndex = lessons.map((l) => ({ id: l.id, course: l.data.course, title: l.data.title }));
-const firstLessonPath = lessons.length ? lessonPath(lessons[0]) : '/';
+// public/weiming.webp · 内置 ImageGen 提示词
+// 极宽的 3.5:1 横幅插画，北大未名湖畔春天的博雅塔。浅雾蓝色纸上的单色群青蓝水彩和极细钢笔线，精美安静的手绘校园风景。远岸的十三层密檐博雅塔位于画面右侧三分之一处，塔尖完整，有留白。塔旁有错落树丛和中式屋檐，右边缘垂柳从画外探入，湖面轻柔倒影，几只小飞鸟。右侧层次丰富，明暗对比清晰。左边三分之一逐渐淡入很浅的冰蓝色天空和水面空白。无文字、无标记、无边框、无人。
+const tools = [
+ ['fx','公式速查','formulas/'],['lab','交互实验室','labs/'],['timer','限时套卷','practice/#papers'],['book','七天冲刺','plan/#week']
+] as const;
 ---
-<Base title="考研数学实验室 · 高数 / 线代 / 概率">
-  <section class="hero">
-    <p class="kicker">数一 · 三门课 · 一年规划</p>
-    <h1>让考研数学，没那么无聊。</h1>
-    <p class="lead">每个核心概念配一个能动手的实验室：拖动点、调参数、跑模拟，亲眼看见定理发生。看完就练，练完就算分。</p>
-    <div class="hero-actions">
-      <a class="button primary" href={`${base}math1/`}>数一 100 分冲刺 →</a>
-      <a class="button" href={`${base}sprint/`}>高数一天速成 →</a>
-      <a class="button" href={firstLessonPath}>从第一课开始 →</a>
-      <a class="button" href={`${base}daily/`}>每日五题</a>
-      <a class="button" href={`${base}review/`} data-review-link>错题复习<template data-review-badge></template></a>
-      <a class="button" href={`${base}labs/`} hidden data-continue-link>继续上次 →</a>
-      <a class="button" href={`${base}formulas/`}>公式速查</a>
-    </div>
-    <div class="stat-row" aria-label="学习统计">
-      <div class="stat"><b data-countdown>— 天</b><span>距初试（{EXAM_DATE_NOTE}）</span></div>
-      <div class="stat"><b id="stat-streak">0 天</b><span>连续学习</span></div>
-      <div class="stat"><b id="stat-xp">0 分</b><span>练习累计得分</span></div>
-      <div class="stat"><b id="stat-lessons">0 / {lessons.length}</b><span>已完成课时</span></div>
-    </div>
-  </section>
-
-  <section class="today-panel" aria-labelledby="today-title">
-    <div class="section-head" style="margin:0 0 10px"><h2 id="today-title">今日任务</h2><span data-today-date></span></div>
-    <div class="today-grid">
-      <a class="today-item" href={`${base}daily/`} data-today-daily>
-        <strong>每日五题</strong>
-        <span data-daily-state>还没做 · 约 10 分钟</span>
-      </a>
-      <a class="today-item" href={`${base}review/`} data-today-review>
-        <strong>错题复习</strong>
-        <span data-review-state>错题本还是空的</span>
-      </a>
-      <div class="today-item" data-today-phase>
-        <strong data-phase-name>—</strong>
-        <span data-phase-desc></span>
-        <progress data-phase-progress max="100" value="0"></progress>
-        <span class="course-progress-label"><span>阶段进度</span><span data-phase-pct>—</span></span>
+<Base title="燕园自习室 · 北大软微 90 天冲刺">
+  <UnitIndex/>
+  <section class="lake">
+    <img src={base+'weiming.webp'} fetchpriority="high" alt="未名湖畔的博雅塔" />
+    <div>
+      <h1>北大软微<span> · </span>90 天冲刺</h1>
+      <p><span id="phase">第 1 天　/　查漏补缺</span><i></i>数学一 + 408</p>
+      <div class="lake-cta">
+        <a id="start-next" class="button primary" href="#tasks"><span>开始今日学习</span><Mark name="arrow"/></a>
+        <a href={base+'plan/'}>查看完整计划<Mark name="right" size={16}/></a>
       </div>
     </div>
   </section>
-
-  <section aria-labelledby="courses-title">
-    <div class="section-head"><h2 id="courses-title">三门课</h2><span>按数学一考纲组织 · 卷面占比来自官方公布比例</span></div>
-    <div class="course-grid">
-      {courses.map((c) => (
-        <a class="course-card" style={`--course-hue:${c.hue};--course-accent:oklch(.45 .14 ${c.hue})`} href={`${base}course/${c.id}/`}>
-          <span class="badge">卷面 {c.weight}</span>
-          <h3>{c.name}</h3>
-          <p>{c.tagline}</p>
-          <span class="meta">{c.chapters.length} 章 · {lessonCountByCourse.get(c.id) ?? 0} 个已上线课时</span>
-          <progress data-course-progress={c.id} max="100" value="0"></progress>
-          <span class="course-progress-label"><span>我的进度</span><span data-course-progress-label={c.id}>0%</span></span>
-        </a>
-      ))}
+  <div class="dashboard">
+    <div class="queue">
+      <section class="paper" id="tasks">
+        <div class="panel-title">
+          <h2 id="day-title">今日任务</h2>
+          <span id="day-date"></span>
+          <a href={base} id="back-today" hidden>回到今天</a>
+          <span id="done-count" aria-live="polite"></span>
+        </div>
+        <progress id="done-bar" aria-label="已完成的任务数" max="4" value="0"></progress>
+        {(['math','cs','quiz','book'] as const).map(name=>(
+          <div class="todo">
+            <label><input type="checkbox" aria-label="完成任务"/><Mark name="check" size={15}/></label>
+            <a class="task-link">
+              <span class="task-art"><Mark name={name} size={24}/></span>
+              <div class="task-copy"><h3></h3><p></p></div>
+              <span class="duration"><Mark name="clock" size={15}/><span/></span>
+              <Mark name="right" size={18}/>
+            </a>
+          </div>
+        ))}
+      </section>
+      <section class="paper" id="offline-paper" hidden>
+        <div class="panel-title"><h2>自备真题计时</h2><strong id="time-left" role="timer"></strong></div>
+        <p class="subtle">准备纸质卷，开始后按 180 分钟计时。离开本页后仍会计时，结束后在下方登记分数。</p>
+        <div class="tools" style="margin-top:12px">
+          <button class="button primary" id="begin-paper">开始计时</button>
+          <button class="button" id="end-paper" hidden>结束并登记成绩</button>
+        </div>
+      </section>
+      <section class="paper gaps" hidden>
+        <div class="panel-title"><h2>优先补习</h2><span>按在册错题数排序</span></div>
+        <div id="gaps"></div>
+      </section>
+      <section class="paper" id="journal">
+        <div class="panel-title"><h2>学习复盘</h2><span id="saved" role="status"></span></div>
+        <form id="reflection">
+          <label id="mark" hidden>本次套卷得分（满分 150） <input type="number" min="0" max="150" id="score" /></label>
+          <textarea rows="3" id="note" maxlength="5000" aria-label="复盘笔记" placeholder="今天卡在哪一步？写下一道明天要重做的题。"></textarea>
+          <button class="button" type="submit">保存并完成复盘</button>
+        </form>
+      </section>
     </div>
-  </section>
-
-  <section aria-labelledby="labs-title">
-    <div class="section-head"><h2 id="labs-title">{labs.length} 个实验室</h2><span>全部在浏览器本地运行 · 不联网计算</span></div>
-    <div class="lab-grid">
-      {labs.map((lab) => (
-        <a class="lab-card" href={`${base}labs/#${lab.id}`}>
-          <span class="lab-course">{lab.course === 'calculus' ? '高数' : lab.course === 'linear-algebra' ? '线代' : '概率'}</span>
-          <h3>{lab.title}</h3>
-          <p>{lab.blurb}</p>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section aria-labelledby="how-title">
-    <div class="section-head"><h2 id="how-title">怎么用这个站</h2><span>一年三阶段，节奏自己定</span></div>
-    <div class="howto">
-      <div><h3>① 看</h3><p>读一个课时的正文：直觉 → 定义 → 例题精讲。例题全部给出完整过程，别跳。</p></div>
-      <div><h3>② 动手</h3><p>把课时里的实验室玩到能"预测结果"：不看屏幕说出调参后会发生什么，才算看懂。</p></div>
-      <div><h3>③ 刷</h3><p>做随堂练习，错题自动进错题本；每天 5 道每日题保持手感。</p></div>
-      <div><h3>④ 回</h3><p>错题按 1 → 3 → 7 → 15 → 30 天的节奏回来复习，答对升档，连续答对毕业。</p></div>
-    </div>
-  </section>
-
-  <script type="application/json" data-lesson-index set:html={JSON.stringify(lessonIndex).replace(/</g, '\\u003c')} />
-  <script type="application/json" data-site-config set:html={JSON.stringify({ examDate: EXAM_DATE, phases: PHASES }).replace(/</g, '\\u003c')} />
-  <script>
-    import { loadProgress, computeStreak, todayISO } from '../lib/progress';
-
-    const config = JSON.parse(document.querySelector<HTMLScriptElement>('[data-site-config]')!.textContent || '{}') as { examDate: string; phases: { name: string; until: string; desc: string }[] };
-    const index = JSON.parse(document.querySelector<HTMLScriptElement>('[data-lesson-index]')?.textContent || '[]') as { id: string; course: string }[];
-    const p = loadProgress();
-    const done = index.filter((l) => p.completed[l.id]).length;
-
-    document.getElementById('stat-streak')!.textContent = `${computeStreak(p.days)} 天`;
-    document.getElementById('stat-xp')!.textContent = `${p.xp} 分`;
-    document.getElementById('stat-lessons')!.textContent = `${done} / ${index.length}`;
-
-    // 倒计时与阶段
-    const DAY = 86400000;
-    const examMs = new Date(`${config.examDate}T00:00:00`).getTime();
-    const daysLeft = Math.max(0, Math.ceil((examMs - Date.now()) / DAY));
-    document.querySelector<HTMLElement>('[data-countdown]')!.textContent = `${daysLeft} 天`;
-    document.querySelector<HTMLElement>('[data-today-date]')!.textContent = todayISO();
-
-    const today = todayISO();
-    const phase = config.phases.find((ph) => ph.until >= today) ?? config.phases[config.phases.length - 1];
-    document.querySelector<HTMLElement>('[data-phase-name]')!.textContent = `${phase.name}阶段（至 ${phase.until}）`;
-    document.querySelector<HTMLElement>('[data-phase-desc]')!.textContent = phase.desc;
-    const prevUntil = config.phases[config.phases.indexOf(phase) - 1]?.until;
-    const startMs = prevUntil ? new Date(`${prevUntil}T00:00:00`).getTime() + DAY : examMs - 400 * DAY;
-    const pct = Math.max(0, Math.min(100, Math.round(((Date.now() - startMs) / (examMs - startMs)) * 100)));
-    const bar = document.querySelector<HTMLProgressElement>('[data-phase-progress]')!;
-    bar.value = pct;
-    document.querySelector<HTMLElement>('[data-phase-pct]')!.textContent = `${pct}%`;
-
-    // 今日任务
-    const daily = p.daily[today];
-    document.querySelector<HTMLElement>('[data-daily-state]')!.textContent = daily
-      ? `已完成 ${daily.score} / ${daily.total}，可再刷一遍`
-      : '还没做 · 约 10 分钟';
-    const wrongAll = Object.keys(p.wrong).length;
-    const dueNow = Object.values(p.wrong).filter((it) => it.due <= Date.now()).length;
-    document.querySelector<HTMLElement>('[data-review-state]')!.textContent = wrongAll
-      ? dueNow ? `今天到期 ${dueNow} 道（共 ${wrongAll} 道在册）` : `今天没有到期（共 ${wrongAll} 道在册）`
-      : '错题本还是空的';
-
-    // 课程进度
-    for (const courseId of ['calculus', 'linear-algebra', 'probability']) {
-      const ids = index.filter((l) => l.course === courseId);
-      const bar = document.querySelector<HTMLProgressElement>(`[data-course-progress="${courseId}"]`);
-      const label = document.querySelector<HTMLElement>(`[data-course-progress-label="${courseId}"]`);
-      const pct = ids.length ? Math.round((ids.filter((l) => p.completed[l.id]).length / ids.length) * 100) : 0;
-      if (bar) bar.value = pct;
-      if (label) label.textContent = `${pct}%`;
-    }
-
-    const last = (() => { try { return localStorage.getItem('kaoyan-math-last-lesson'); } catch { return null; } })();
-    if (last) {
-      const link = document.querySelector<HTMLAnchorElement>('[data-continue-link]');
-      if (link) { link.href = last; link.hidden = false; }
-    }
-  </script>
+    <aside>
+      <section class="paper month">
+        <div class="panel-title">
+          <h2>学习日历</h2>
+          <div class="months">
+            <button id="prev" aria-label="上个月"><Mark name="left" size={16}/></button>
+            <strong id="month"></strong>
+            <button id="next" aria-label="下个月"><Mark name="right" size={16}/></button>
+          </div>
+        </div>
+        <div class="dates">{Array.from('一二三四五六日').map(d=><span>{d}</span>)}</div>
+        <div id="dates" class="dates"></div>
+        <div class="streak"><Mark name="flame" size={17}/>连续学习 <b id="streak">0</b> 天<span>已完成 <b id="finished">0</b> / 90 天</span></div>
+      </section>
+      <section class="paper toolbox">
+        <div class="panel-title"><h2>学习工具</h2></div>
+        <div>{tools.map(([name,title,url])=><a href={base+url}><Mark name={name} size={20}/>{title}</a>)}</div>
+      </section>
+      <a class="paper stats-link" href={base+'review/'}><strong>错题本</strong><span id="due"></span><Mark name="right"/></a>
+    </aside>
+  </div>
+  <script src="../lib/dashboard.ts"></script>
 </Base>

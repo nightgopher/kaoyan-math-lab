@@ -1,11 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
+import { allLessons, lessonPath } from '../lib/lessons-server';
+import { courseMap } from '../data/courses';
+const lessons=(await allLessons()).map(l=>({
+  title:l.data.title, url:lessonPath(l), subtitle:l.data.subtitle,
+  text:[courseMap.get(l.data.course)?.name, l.data.subtitle, l.body].join(' ').replace(/\s+/g,' '),
+}));
 ---
 <Base title="搜索 · 考研数学实验室" description="全站搜索课时、概念与公式。">
   <section class="hero">
-    <p class="kicker">全站</p>
     <h1>搜索</h1>
-    <p class="lead">按概念名、章节名或关键词找课时与公式，例如「泰勒」「正定」「贝叶斯」「大数定律」。</p>
+    <p class="lead">按概念名、章节名或关键词找课时与公式，例如「泰勒」「正定」「贝叶斯」「页表」「滑动窗口」。</p>
   </section>
   <section class="search-panel" aria-label="搜索">
     <div class="search-box">
@@ -14,8 +19,9 @@ import Base from '../layouts/Base.astro';
     <p class="search-hint" data-search-hint>至少输入 2 个字符。</p>
     <ol class="search-results" data-search-results></ol>
   </section>
+  <script type="application/json" id="lesson-search" set:html={JSON.stringify(lessons).replace(/</g,'\\u003c')} />
   <script>
-    import { todayISO } from '../lib/progress';
+    const lessons=JSON.parse(document.getElementById('lesson-search')!.textContent!) as {title:string;url:string;text:string;subtitle:string}[];
 
     const input = document.getElementById('search-input') as HTMLInputElement;
     const hint = document.querySelector<HTMLElement>('[data-search-hint]')!;
@@ -31,7 +37,7 @@ import Base from '../layouts/Base.astro';
         pagefind = await import(/* @vite-ignore */ url);
       } catch {
         loadFailed = true;
-        hint.textContent = '搜索索引未生成（构建后可用：npm run build 会自动建立索引）。';
+
       }
       return pagefind;
     }
@@ -45,23 +51,43 @@ import Base from '../layouts/Base.astro';
     async function run() {
       const q = input.value.trim();
       list.replaceChildren();
-      if (q.length < 2) { if (!loadFailed) hint.textContent = '至少输入 2 个字符。'; return; }
+      if (q.length < 2) { hint.textContent = '至少输入 2 个字符。'; return; }
+      // 中文连续词不一定与全文索引的分词边界重合，课时精确命中优先。
+      const term=q.toLowerCase();
+      const matches=lessons.filter(l=>(l.title+l.text).toLowerCase().includes(term))
+        .sort((a,b)=>Number(b.title.toLowerCase().includes(term))-Number(a.title.toLowerCase().includes(term)));
+      const shown=new Set<string>();
+      for(const l of matches){
+        const li=document.createElement('li');
+        li.className='search-result';
+        const a=document.createElement('a');
+        a.href=l.url;
+        const title=document.createElement('strong');
+        title.textContent=l.title;
+        a.append(title,l.subtitle);
+        li.append(a);
+        list.append(li);
+        shown.add(l.url);
+      }
+      hint.textContent=shown.size?shown.size+' 条课时结果':'正在查找…';
       const pf = await ensurePagefind();
-      if (!pf) return;
-      const res = await pf.search(q);
-      hint.textContent = `${res.results.length} 条结果`;
+      const res = pf?await pf.search(q):{results:[]};
       const siteBase = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
       const top = await Promise.all(res.results.slice(0, 10).map((r: any) => r.data()));
+      if(q!==input.value.trim())return;
       for (const item of top) {
         const li = document.createElement('li');
         li.className = 'search-result';
         const a = document.createElement('a');
         a.href = item.url.startsWith(siteBase) ? item.url : siteBase + item.url.replace(/^\//, '');
+        if(shown.has(a.pathname))continue;
+        shown.add(a.pathname);
         a.innerHTML = `<strong>${item.meta?.title ?? item.url}</strong>${item.excerpt ?? ''}`;
         li.append(a);
         list.append(li);
       }
-      if (!top.length) {
+      hint.textContent=shown.size+' 条结果'+(pf?'':' · 当前仅搜索课时');
+      if (!shown.size) {
         const li = document.createElement('li');
         li.className = 'search-result';
         li.textContent = '没有匹配内容，换个关键词试试。';
@@ -72,6 +98,6 @@ import Base from '../layouts/Base.astro';
     // 从 URL 带入 q= 并自动搜索
     const q = new URLSearchParams(location.search).get('q');
     if (q) { input.value = q; run(); }
-    void todayISO;
+    else input.focus();
   </script>
 </Base>

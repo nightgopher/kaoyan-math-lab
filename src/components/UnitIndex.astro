@@ -1,0 +1,9 @@
+---
+import { allLessons } from '../lib/lessons-server';
+import { courseMap } from '../data/courses';
+const units = (await allLessons()).map(l=>{
+  const course = courseMap.get(l.data.course)!;
+  return { id:l.id, title:l.data.title, quiz:l.data.quiz, course:course.id, short:course.short, math:Boolean(course.weight) };
+});
+---
+<script type="application/json" id="unit-index" set:html={JSON.stringify(units).replace(/</g,'\\u003c')}/>

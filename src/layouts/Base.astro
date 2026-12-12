@@ -1,57 +1,80 @@
 ---
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
-
+import '../styles/study.css';
+import Mark from '../components/Mark.astro';
+import MathSchedule from '../components/MathSchedule.astro';
 interface Props {
   title: string;
   description?: string;
   focus?: boolean;
 }
-
-const { title, focus, description = '考研数学实验室：高数、线代、概率论的可视化课堂与随堂练习。' } = Astro.props;
+const { title, focus, description = '北大软微个人备考计划，数学一与 408 的课程、练习和错题复习。' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const withBase = (p: string) => base + p.replace(/^\//, '');
+const android = import.meta.env.PUBLIC_YANYUAN_ANDROID === '1';
+const path = Astro.url.pathname.slice(base.length).split('/')[0];
 const nav = [
-  { href: '/', label: '首页' },
-  { href: '/course/calculus/', label: '高数' },
-  { href: '/course/linear-algebra/', label: '线代' },
-  { href: '/course/probability/', label: '概率' },
-  { href: '/daily/', label: '每日五题' },
-  { href: '/review/', label: '错题复习' },
-  { href: '/labs/', label: '实验室' },
-  { href: '/formulas/', label: '公式速查' },
-  { href: '/search/', label: '搜索' },
+  ['', '今日学习'], ['plan', '90 天计划'], ['courses','课程库'], ['practice','刷题训练'], ['review','错题本'],
 ];
+const current = ['lesson','course','labs','formulas','sprint'].includes(path)?'courses':['math1','daily'].includes(path)?'practice':path;
 ---
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title}</title>
+  <title>{title.replace('考研数学实验室','燕园自习室')}</title>
   <meta name="description" content={description}>
-  <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml">
-  <link rel="manifest" href={`${base}manifest.webmanifest`}>
-  <meta name="theme-color" content="#3b3f8f">
+  <link rel="icon" href={base+'favicon.svg'} type="image/svg+xml">
+  <link rel="manifest" href={base+'manifest.webmanifest'}>
+  <meta name="theme-color" content="#2454bd">
 </head>
-<body>
+<body class:list={{desk:!path,focused:focus}}>
 <a class="skip" href="#main">跳到主要内容</a>
-<header class="header">
-  <a class="brand" href={base}><span class="brand-symbol">∫</span><span>考研数学实验室 <small>高数 · 线代 · 概率</small></span></a>
-  <nav aria-label="主导航">
-    {(focus ? nav.filter(item => ['高数', '错题复习', '公式速查'].includes(item.label)) : nav).map((item) => <a href={withBase(item.href)}>{item.label}</a>)}
-  </nav>
-</header>
+{!android && <header class="masthead" data-pagefind-ignore>
+  <div class="topbar">
+    <a class="wordmark" href={base}><img src={base+'favicon.svg'} height="34" width="34" alt=""/>燕园自习室</a>
+    <nav aria-label="主导航">
+      {nav.map(([href,label])=><a href={base+(href?href+'/':'')} aria-current={href===current?'page':undefined}>{label}</a>)}
+    </nav>
+    <div class="utilities">
+      <a href={base+'search/'} id="jump-search" aria-label="搜索课程和考点"><Mark name="search"/><span>搜索考点</span><kbd>⌘ K</kbd></a>
+      <a href={base+'plan/#settings'} aria-label="计划设置" title="计划设置"><Mark name="settings" size={21}/></a>
+    </div>
+  </div>
+</header>}
 <main id="main">
+  <div id="return-line" data-pagefind-ignore hidden>
+    <a id="return" href={base}>返回计划</a>
+    <button class="button" id="finish-task">完成任务并返回</button>
+  </div>
   <slot />
+  {path === 'math1' && <MathSchedule/>}
 </main>
-<footer class="footer">
-  <span>考研数学实验室 · 看 → 动手 → 刷题 → 回来再看</span>
-  <span>进度只保存在本浏览器</span>
+<footer class="footer" data-pagefind-ignore>
+  <span>燕园自习室 · 个人备考，进度保存在{android ? '这台手机' : '本浏览器'}</span>
+  <span><a href={base+'math1/'}>数一套卷</a>　<a href={base+'sprint/'}>高数速成</a></span>
 </footer>
 <script>
-  // 仅在生产构建注册离线缓存；dev 环境不注册避免热更新被缓存
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    const swUrl = (import.meta.env.BASE_URL.replace(/\/?$/, '/')) + 'sw.js';
+  import {completeTask, currentTask} from '../lib/plan';
+  document.addEventListener('keydown',e=>{
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') {
+      e.preventDefault();
+      document.getElementById('jump-search')!.click();
+    }
+  });
+  const task = currentTask();
+  if(task){
+    const back = document.querySelector<HTMLAnchorElement>('#return')!;
+    back.href+='?day='+task.day;
+    back.textContent=`← 第 ${task.day} 天 · 返回学习任务`;
+    document.getElementById('return-line')!.hidden=false;
+    document.getElementById('finish-task')!.onclick=()=>{
+      completeTask();
+      location.href=back.href;
+    };
+  }
+  if (import.meta.env.PUBLIC_YANYUAN_ANDROID !== '1' && import.meta.env.PROD && 'serviceWorker' in navigator) {
+    const swUrl = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sw.js';
     window.addEventListener('load', () => { navigator.serviceWorker.register(swUrl).catch(() => {}); });
   }
 </script>

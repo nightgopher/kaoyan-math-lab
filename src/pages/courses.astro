@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import {courses} from '../data/courses';
+import {quizzes} from '../data/quizzes';
+import {allLessons,withBase,lessonPath} from '../lib/lessons-server';
+const all=await allLessons();
+const groups=courses.map(c=>({...c,list:all.filter(l=>l.data.course===c.id)}));
+const tools=[['公式速查','formulas/'],['交互实验室','labs/'],['高数一天速成','sprint/'],['数一 100 分冲刺','math1/']];
+---
+<Base title="课程库 · 燕园自习室">
+  <div class="heading"><div><h1>课程库</h1><p>{all.length} 个课时 · {Object.values(quizzes).reduce((n,q)=>n+q.questions.length,0)} 道随堂题</p></div>
+    <a class="button" id="resume" hidden>继续上次学习</a>
+  </div>
+  <div class="tablinks">{tools.map(([title,url])=><a href={withBase(url)}>{title}</a>)}</div>
+  {['数学一','408 计算机学科专业基础'].map((title,i)=>
+    <section class="catalog"><h2>{title}</h2>
+      {groups.filter(c=>Boolean(c.weight)===!i).map(c=>
+        <article data-course={c.id} id={c.id}>
+          <a href={withBase('course/'+c.id+'/')}><h3>{c.name}</h3><span>章节目录 →</span></a>
+          <div>
+            <p>{c.tagline}</p>
+            <details>
+              <summary>展开 {c.list.length} 个课时</summary>
+              {c.list.map(l=><a class="lesson-link" data-lid={l.id} href={lessonPath(l)}>
+                <span>{l.data.title}</span><small>{l.data.minutes} 分钟</small>
+              </a>)}
+            </details>
+          </div>
+          <div><span data-pct></span><progress aria-label={c.name+'课时进度'} value="0" max={c.list.length}></progress></div>
+        </article>)}
+    </section>
+  )}
+  <script>
+    import {loadProgress} from '../lib/progress';
+    function render(){
+      const p=loadProgress();
+      const links=Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-lid]'));
+      for(const link of links)if(p.completed[link.dataset.lid!])link.querySelector('small')!.textContent='已完成';
+      for(const row of document.querySelectorAll<HTMLElement>('[data-course]')){
+        const lessons=links.filter(l=>row.contains(l));
+        const n=lessons.filter(l=>p.completed[l.dataset.lid!]).length;
+        row.querySelector('progress')!.value=n;
+        row.querySelector('[data-pct]')!.textContent=`完成 ${n} / ${lessons.length} 课`;
+      }
+      try{
+        const last=localStorage.getItem('kaoyan-math-last-lesson')?.replace(/\/$/,'');
+        const lesson=links.find(l=>l.pathname.replace(/\/$/,'')===last);
+        const resume=document.querySelector<HTMLAnchorElement>('#resume')!;
+        if(lesson){resume.hidden=false;resume.href=lesson.href;}
+      }catch{}
+    }
+    render();
+    window.addEventListener('pageshow',render);
+  </script>
+</Base>
+<style>
+.catalog{margin-top:38px}
+.catalog h2{font-size:1.3rem}
+.catalog article{display:grid;align-items:baseline;grid-template-columns:23% 1fr 138px;gap:12px;border-top:1px solid var(--line);padding:20px 0}
+.catalog h3{margin:0;font-size:1.05rem;color:var(--ink)}
+.catalog a{text-decoration:none}
+.catalog article>a,.catalog summary,[data-pct]{font-size:14px}
+.catalog summary{cursor:pointer;color:var(--primary)}
+.catalog p{margin:0 0 6px;font-size:.95rem}
+.catalog progress{margin-top:10px}
+.catalog .lesson-link{margin-top:10px}
+@media(max-width:720px){
+ .catalog article{grid-template-columns:1fr 100px}
+ .catalog article>div:first-of-type{grid-column:1/-1;grid-row:2}
+}
+</style>

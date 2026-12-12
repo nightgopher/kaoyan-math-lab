@@ -7,6 +7,8 @@ import MatrixLab from '../components/labs/MatrixLab.astro';
 import ProbabilityLab from '../components/labs/ProbabilityLab.astro';
 import LimitCasesLab from '../components/labs/LimitCasesLab.astro';
 import MvtLab from '../components/labs/MvtLab.astro';
+import PagingLab from '../components/labs/PagingLab.astro';
+import CacheLab from '../components/labs/CacheLab.astro';
 import ComposeLab from '../components/labs/ComposeLab.astro';
 import { labs } from '../data/labs';
 
@@ -23,18 +25,19 @@ const intro: Record<string, string> = {
 ---
 <Base title="实验室 · 考研数学实验室">
   <section class="hero">
-    <p class="kicker">动手区</p>
-    <h1>五个实验室</h1>
-    <p class="lead">全部本地运行：函数值与矩阵运算是精确计算，概率是浏览器真随机模拟。先猜结果，再动手验证。</p>
-    <p class="lead">页面较长，可用目录跳转：<a href="#limit-cases">极限存在性</a> · <a href="#derivative">切线</a> · <a href="#mvt">中值定理</a> · <a href="#riemann">黎曼和</a> · <a href="#taylor">泰勒</a> · <a href="#matrix">矩阵</a> · <a href="#compose">复合变换</a> · <a href="#probability">概率</a></p>
+    <h1>交互实验室 · {labs.length} 项</h1>
+    <p class="lead">先猜结果，再动手验证。调整数学模型、拆分地址或逐步比较页面置换，计算都在本地完成。</p>
+    <p class="lead"><a href="#cache">Cache</a> · <a href="#paging">页面置换</a> · <a href="#limit-cases">极限存在性</a> · <a href="#derivative">切线</a> · <a href="#mvt">中值定理</a> · <a href="#riemann">黎曼和</a> · <a href="#taylor">泰勒</a> · <a href="#matrix">矩阵</a> · <a href="#compose">复合变换</a> · <a href="#probability">概率</a></p>
   </section>
 
   {labs.map((lab) => (
     <section aria-label={lab.title} id={lab.id} style="scroll-margin-top:20px">
       <div class="section-head">
         <h2>{lab.title}</h2>
-        <span>{lab.course === 'calculus' ? '高数' : lab.course === 'linear-algebra' ? '线代' : '概率'} · {intro[lab.id]}</span>
+        <span>{lab.course === 'calculus' ? '高数' : lab.course === 'linear-algebra' ? '线代' : lab.course==='probability'?'概率':'408'} · {intro[lab.id]??lab.blurb}</span>
       </div>
+      {lab.id === 'cache' && <CacheLab />}
+      {lab.id === 'paging' && <PagingLab />}
       {lab.id === 'derivative' && <DerivativeLab />}
       {lab.id === 'riemann' && <RiemannLab />}
       {lab.id === 'taylor' && <TaylorLab />}

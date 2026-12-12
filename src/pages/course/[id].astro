@@ -13,9 +13,10 @@ if (!course) return Astro.redirect(import.meta.env.BASE_URL.replace(/\/?$/, '/')
 const all = await allLessons();
 const chapterLessons = await Promise.all(course.chapters.map((ch) => lessonsOf(course.id, ch.id)));
 ---
-<Base title={`${course.name} · 考研数学实验室`} description={`${course.name}：${course.tagline} 按数学一考纲组织章节与课时。`}>
+<Base title={`${course.name} · 燕园自习室`} description={`${course.name}：${course.tagline} 按章节学习与练习。`}>
+  <a href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'courses/'}>← 课程库</a>
   <section class="course-hero" style={`--course-hue:${course.hue}`}>
-    <span class="badge">数学一 · 卷面 {course.weight}</span>
+    <span class="badge">{course.weight ? '数学一 · 卷面 '+course.weight : '408 · 计算机学科专业基础'}</span>
     <h1>{course.name}</h1>
     {course.id === 'calculus' && <a href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sprint/'}>高数一天速成 · 直接刷题 →</a>}
     <p>{course.tagline}　共 {course.chapters.length} 章 · 已上线课时 {all.filter((l) => l.data.course === course.id).length} 个。</p>

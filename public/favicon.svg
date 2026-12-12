@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#3b3f8f"/>
-  <text x="32" y="45" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-style="italic" fill="#fff" text-anchor="middle">∫x</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="#2454bd"><path d="M19 1h2l1 5q4 4 10 5l-2 2H10l-2-2q6-1 10-5zM13 14h14q2 3 8 4l-2 2H7l-2-2q6-1 8-4zm-2 7h18q3 3 9 4l-2 2H4l-2-2q6-1 9-4zM7 28h5v6h5v-6h6v6h5v-6h5v6h4v3H3v-3h4z"/></svg>

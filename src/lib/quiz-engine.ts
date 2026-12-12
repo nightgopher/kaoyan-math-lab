@@ -123,9 +123,9 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     onFinish?.(score, total, results);
   }
 
-  next.addEventListener('click', () => {
+  next.onclick = () => {
     if (finished) {
-      index = 0; score = 0; finished = false;
+      index = 0; score = 0; finished = false; results.length = 0;
       renderDots();
       renderQuestion();
       return;
@@ -133,7 +133,7 @@ export function mountQuiz(root: HTMLElement, payload: QuizPayload, onFinish?: (s
     index++;
     if (index < payload.questions.length) renderQuestion();
     else renderSummary();
-  });
+  };
 
   renderDots();
   renderQuestion();

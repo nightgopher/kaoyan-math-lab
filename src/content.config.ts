@@ -8,7 +8,7 @@ import { glob } from 'astro/loaders';
 const lessons = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/lessons' }),
   schema: z.object({
-    course: z.enum(['calculus', 'linear-algebra', 'probability']),
+    course: z.enum(['calculus', 'linear-algebra', 'probability', 'structures', 'architecture', 'os', 'networks']),
     chapter: z.string(),
     /** 课时在章内的序号 */
     order: z.number(),

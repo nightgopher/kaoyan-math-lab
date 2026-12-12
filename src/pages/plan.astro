@@ -1,0 +1,144 @@
+---
+import Base from '../layouts/Base.astro';
+import UnitIndex from '../components/UnitIndex.astro';
+import {admissionUrl,examUrl,phases} from '../data/site';
+import {allLessons,lessonPath,withBase} from '../lib/lessons-server';
+const lessons=await allLessons();
+const page=(title:string,path:string)=>({title,href:withBase(path)});
+function lesson(title:string,id:string){
+  const unit=lessons.find(l=>l.data.quiz===id);
+  if(!unit)throw new Error('冲刺安排缺少课时 '+id);
+  return {title,href:lessonPath(unit)};
+}
+const shortWeek=[
+  {name:'摸底与取舍',info:'两科各做 12 题，按错因列出最需要补的三章。',links:[
+    page('数学一诊断','practice/?scope=math'),page('408 诊断','practice/?scope=cs'),page('错题本','review/')]},
+  {name:'高数与数据结构',info:'重算极限、变限积分，画树与图，默写链表操作。',links:[
+    lesson('极限','cal-limits'),lesson('积分','cal-riemann'),lesson('树','ds-tree'),lesson('图','ds-graph'),lesson('链表','ds-list')]},
+  {name:'线代与计组',info:'手算秩、正定性与方程组，拆 Cache 地址并核对单位。',links:[
+    lesson('矩阵与秩','la-transform'),lesson('正定性','la-quadratic'),lesson('方程组','la-systems'),lesson('Cache','co-memory')]},
+  {name:'概率与操作系统',info:'画联合分布区域，列信号量、缺页和调度的时间表。',links:[
+    lesson('联合分布','math-joint'),lesson('信号量','os-sync'),lesson('缺页','os-paging'),lesson('调度','os-schedule')]},
+  {name:'数学一限时卷',info:'用 180 分钟完成一卷，留 120 分钟看步骤分。',links:[
+    page('数学一套卷','math1/?view=exam'),page('公式速查','formulas/')]},
+  {name:'408 综合训练',info:'核对 TCP 确认号和子网，限时练习并复核手写题。',links:[
+    page('408 A 卷','practice/?scope=paper&round=72'),lesson('TCP','net-tcp'),lesson('子网划分','net-ip')]},
+  {name:'轻量回顾',info:'只看最常错的题和公式，提前准备证件与路线，按时休息。',links:[
+    page('错题本','review/'),page('公式速查','formulas/')]},
+];
+---
+<Base title="90 天计划 · 燕园自习室">
+  <UnitIndex/>
+  <div class="heading"><div><h1>90 天学习计划</h1><p id="range"></p></div>
+  <div class="tablinks"><a href="#week">考前 7 天</a><a href="#settings">调整计划</a></div></div>
+  <div class="shelf route">
+    {phases.map(p=><details class="paper stage">
+      <summary>第 {p.start}–{p.end} 天　{p.name}<span></span></summary>
+      <p class="subtle">{p.goal}</p>
+      <div class="schedule"></div>
+    </details>)}
+    <section class="paper" id="settings">
+      <h2>计划设置</h2>
+      <p class="subtle">学习日按开始日期顺排，修改日期只移动日程。打卡、笔记和套卷得分仍按第几天保留。</p>
+      <form class="fields">
+        <label>开始日期 <input type="date" id="start" required min="2000-01-01" max="2099-12-31"/></label>
+        <label>每天投入 <select id="hours">{[3,4,5,6,7,8].map(n=><option value={n}>{n} 小时</option>)}</select></label>
+        <button class="button primary">保存计划</button><span role="status" id="settings-status"></span>
+      </form>
+      <p class="subtle">前 28 天把 52 课过一遍。每个两小时专题建议用 20 分钟看课、40 分钟完成例题与随堂题、45 分钟做自备真题、15 分钟订正。缩短时间时优先保留闭卷练习。</p>
+      <p class="subtle">第 71–84 天两科交替做卷。前两轮用站内训练卷，后五轮每科各自备五套真题。每天只有 3 小时时，整卷占满当日，订正并入次日或第 85 天以后。所有时长只计数一和 408。</p>
+    </section>
+    <section class="paper" id="week">
+      <h2>考前 7 天</h2>
+      <p class="subtle">临考可以直接按下面的顺序复习，独立于 90 天日历。前四天每天两科各 2 小时，另留 1 小时订正。</p>
+      {shortWeek.map(({name,info,links},i)=><div class="day-row">
+        <span>考前 {7-i} 天</span><b>{name}</b><div>{info}
+          <div class="week-links">{links.map(l=><a href={l.href}>{l.title}</a>)}</div>
+        </div>
+      </div>)}
+    </section>
+    <section class="paper">
+      <h2>报考提醒</h2>
+      <p>按<a href={admissionUrl} target="_blank" rel="noreferrer">北大软微 2027 年电子信息招生说明</a>，软件工程、人工智能统考方向考政治、英语一、数学一和 408。政治和英语一需另行安排。其他年份请核对当年招生目录。</p>
+      <p><a href={examUrl} target="_blank" rel="noreferrer">研招网</a>公布的 2027 研考初试为北京时间 2026 年 12 月 19–20 日。这里的 90 天是自主学习周期，结束日期仅用于排课。</p>
+    </section>
+  </div>
+  <script>
+    import {phases,planFor,dateAt,taskCount} from '../data/site';
+    import {base,getPlan,persist,unitsOnPage} from '../lib/plan';
+    const units=unitsOnPage();
+    const start=document.querySelector<HTMLInputElement>('#start')!;
+    const hours=document.querySelector<HTMLSelectElement>('#hours')!;
+    function draw(){
+      const {plan,day,actual}=getPlan();
+      start.value=plan.start;
+      hours.value=String(plan.hours);
+      const when=actual<1?'尚未开始':actual>90?'计划周期已结束':`今天是第 ${day} 天`;
+      document.getElementById('range')!.textContent=`${plan.start} 至 ${dateAt(plan.start,90)}　·　每天 ${plan.hours} 小时　·　${when}`;
+      document.querySelectorAll<HTMLDetailsElement>('.stage').forEach((stage,i)=>{
+        const {start:lo,end:hi}=phases[i];
+        const schedule=stage.querySelector('.schedule')!;
+        schedule.replaceChildren();
+        let finished=0;
+        for(let d=lo;d<=hi;d++){
+          const row=document.createElement('a');
+          row.href=base+'?day='+d;
+          row.className='day-row';
+          if(d===actual)row.setAttribute('aria-current','date');
+          const blocks=planFor(units,d,plan.hours);
+          const entry=plan.entries[d];
+          const {count,total,done}=taskCount(d,plan.hours,entry?.checked);
+          if(done)finished++;
+          const fields=[`${d===actual?'今天':'D'+String(d).padStart(2,'0')}　${dateAt(plan.start,d).slice(5)}`,blocks[0].title,blocks[1].title,`${count}/${total}`];
+          if(entry?.score!=null)fields.push('得分 '+entry.score+'/150');
+          if(entry?.note)fields.push(entry.note);
+          fields.forEach((text,j)=>{
+            const span=document.createElement('span');
+            span.textContent=text;
+            if(j>=4)span.className='memo';
+            row.append(span);
+          });
+          schedule.append(row);
+        }
+        stage.querySelector('summary span')!.textContent=`完成 ${finished} / ${hi-lo+1} 天`;
+        stage.open=day>=lo && day<=hi;
+      });
+    }
+    draw();
+    document.querySelector<HTMLFormElement>('.fields')!.onsubmit=e=>{
+      e.preventDefault();
+      const {p}=getPlan();
+      p.plan.start=start.value;
+      p.plan.hours=Number(hours.value);
+      persist(p);
+      draw();
+      document.getElementById('settings-status')!.textContent='计划已更新';
+      document.getElementById('settings')!.scrollIntoView();
+    };
+    if(['#settings','#week'].includes(location.hash))document.querySelector(location.hash)!.scrollIntoView();
+  </script>
+</Base>
+<style is:global>
+.route .paper{border-radius:12px}
+.route h2{font-size:1.18rem;margin:0}
+.stage summary{cursor:pointer;font-weight:650}
+.stage summary span{float:right;color:var(--muted);font-size:.82rem;font-weight:400}
+.schedule,.fields{margin-top:18px}
+.day-row{display:grid;grid-template-columns:112px 1fr 1fr 36px;gap:8px;padding:14px 6px;text-decoration:none;color:var(--ink);border-top:1px solid var(--line);font-size:.88rem}
+#week .day-row{grid-template-columns:100px 160px 1fr}
+#week p{margin-bottom:18px}
+.week-links{display:flex;gap:0 20px;flex-wrap:wrap;margin-top:4px}
+.week-links a{padding:6px 0}
+a.day-row:hover{background:var(--surface)}
+.day-row[aria-current]>span:first-child{font-weight:700}
+.day-row[aria-current]{background:var(--tint);color:var(--primary)}
+.day-row span:first-child,.memo{color:var(--muted)}
+.memo{grid-column:2/-1;white-space:pre-wrap;overflow-wrap:anywhere}
+.fields{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:18px}
+@media(max-width:700px){
+ .day-row,#week .day-row{grid-template-columns:1fr auto}
+ .day-row>*:nth-child(2),.day-row>*:nth-child(3),.memo{grid-column:1/-1}
+ .day-row>*:nth-child(4){grid-column:2;grid-row:1}
+ .stage summary{font-size:14px}.stage summary span{font-size:12px}
+}
+</style>
