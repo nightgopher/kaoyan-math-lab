@@ -1,0 +1,20 @@
+[Unit]
+Description=Dedicated Yanyuan tunnel
+After=network-online.target yanyuan-sync.service
+Wants=network-online.target
+
+[Service]
+User=yanyuan-tunnel
+Group=yanyuan-tunnel
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate --config /etc/yanyuan-tunnel/tunnel.yml tunnel run
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

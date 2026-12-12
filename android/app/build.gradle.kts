@@ -14,8 +14,8 @@ plugins {
 }
 
 // 单独构建应用资源，网页预览使用的 dist 不受影响。
-val lessonVersion = 2
-val minimumReader = 5
+val lessonVersion = 3
+val minimumReader = 6
 val site = rootProject.projectDir.parentFile
 val offline = layout.buildDirectory.dir("generated/siteAssets")
 val packageLessons by tasks.registering(Exec::class) {
@@ -33,8 +33,8 @@ android {
         applicationId = "cn.yanyuan.study"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.3.0"
         buildConfigField("int", "LESSON_VERSION", lessonVersion.toString())
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("zh", "en")

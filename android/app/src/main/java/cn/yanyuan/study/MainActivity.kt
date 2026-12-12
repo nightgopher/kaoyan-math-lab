@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         reader = studyReader(this, {
             current = it
             hasBack = reader.canGoBack()
-        }, book::choose)
+        }, book::choose, book)
         val last = state?.getString("url")?.takeIf { it.startsWith("$origin/") }
         reader.loadUrl(last ?: "$origin/")
         if (state == null) updates.checkLatest(manual = false)

@@ -85,7 +85,7 @@ internal fun UpdateSheet(model: Updates, install: () -> Unit) {
                 Switch(checked = model.automatic, onCheckedChange = model::toggle)
             }
             HorizontalDivider(color = Line)
-            Text("更新只联网获取版本和文件。打卡、笔记和照片保存在本机，断网也能学习。",
+            Text("断网也能学习。数据同步需单独登录，拍题照片需手动备份。",
                 fontSize = 13.sp, lineHeight = 20.sp, color = Muted)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (model.store.directory != null) {

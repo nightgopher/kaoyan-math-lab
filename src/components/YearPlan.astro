@@ -4,7 +4,7 @@ import {admissionUrl,examUrl} from '../data/site';
 const base=import.meta.env.BASE_URL;
 ---
 <div class="heading"><div><h1>四科学习计划</h1><p id="annual-range"></p></div>
-<div class="tablinks"><a href="#year-settings">调整日程</a><a href="#checkpoint">7 月评估</a><a href="#classic-plan">90 天专项</a></div></div>
+<div class="tablinks"><a href="#year-settings">调整日程</a><a href={base+'sync/'}>数据同步</a><a href="#checkpoint">7 月评估</a><a href="#classic-plan">90 天专项</a></div></div>
 <div class="shelf year-plan">
   <section class="paper">
     <div class="panel-title"><h2>在职备考</h2><span id="week-hours"></span></div>

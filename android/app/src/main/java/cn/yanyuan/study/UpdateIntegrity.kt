@@ -14,7 +14,7 @@ internal const val MAX_LESSONS = 32L * 1024 * 1024
 internal const val MAX_UNPACKED = 96L * 1024 * 1024
 internal val requiredPages = setOf(
     "index.html", "plan/index.html", "practice/index.html", "daily/index.html",
-    "english/index.html", "politics/index.html",
+    "sync/index.html", "english/index.html", "politics/index.html",
     "review/index.html", "courses/index.html", "math1/index.html", "pagefind/pagefind.js"
 )
 

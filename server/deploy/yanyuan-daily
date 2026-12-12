@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+mkdir -p backups
+cd backups
+name="study-$(date -u +%Y%m%d-%H%M%S).db"
+test "$(df -Pk . | awk 'NR==2 { print $4 }')" -gt "$(( $(du -k ../data.db | cut -f1) + 1048576 ))"
+/usr/local/bin/yanyuan-sync -db ../data.db -backup "$name"
+# Rotate only after SQLite has verified the new snapshot.
+ls -1t study-????????-??????.db | tail -n +4 | while read -r older; do rm -- "$older"; done

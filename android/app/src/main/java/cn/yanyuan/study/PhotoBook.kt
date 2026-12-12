@@ -15,6 +15,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.*
@@ -257,5 +260,67 @@ class PhotoBook(private val app: Application, private val saved: SavedStateHandl
         show(null)
         message = "已删除这条拍照错题"
     }
+    // Only the bundled sync page receives this channel. Requests can address saved cards, never file paths.
+    private fun encodeCard(c: Card) = JSONObject().apply {
+        put("id", c.id); put("subject", c.subject); put("title", c.title)
+        put("reason", c.reason); put("note", c.note); put("lesson", c.lesson)
+        put("created", c.created); put("due", c.due); put("level", c.level)
+    }
+
+    private fun restorePhoto(data: JSONObject) {
+        val o = data.getJSONObject("card")
+        val id = o.getString("id")
+        require(UUID.fromString(id).toString() == id && UUID.fromString(id).version() == 4)
+        val c = Card(id, o.getString("subject"), o.getString("title"), o.getString("reason"),
+            o.getString("note"), o.getString("lesson"), o.getLong("created"), o.getLong("due"), o.getInt("level"))
+        require(c.subject in subjects && c.level in 0..intervals.size)
+        require(c.lesson.isEmpty() || c.lesson.matches(Regex("[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+")))
+        LocalDate.ofEpochDay(c.created)
+        LocalDate.ofEpochDay(c.due)
+        if (db.read().any { it.id == id }) return
+        val bytes = Base64.decode(data.getString("jpeg"), Base64.NO_WRAP)
+        require(bytes.size in 3..10_485_760)
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        require(options.outMimeType == "image/jpeg" && options.outWidth in 1..2560 && options.outHeight in 1..2560)
+        val file = image(id)
+        check(file.createNewFile())
+        try { file.writeBytes(bytes); db.write(c) } catch (e: Exception) { file.delete(); throw e }
+    }
+
+    fun photoRequest(raw: String, reply: (String) -> Unit) {
+        viewModelScope.launch {
+            initialLoad.join()
+            val request = withContext(Dispatchers.Default) { runCatching { JSONObject(raw) }.getOrNull() } ?: return@launch
+            val result = JSONObject().put("id", request.optInt("id"))
+            if (busy || editing != null) {
+                reply(result.put("error", "请先完成正在编辑的照片。").toString())
+                return@launch
+            }
+            busy = true
+            try {
+                val savedCards = cards
+                val command = request.getString("op")
+                val value = withContext(Dispatchers.IO) {
+                    when (command) {
+                        "list" -> JSONArray().apply { savedCards.forEach { put(encodeCard(it)) } }
+                        "image" -> {
+                            val c = savedCards.first { it.id == request.getString("data") }
+                            require(image(c.id).length() in 1L..10_485_760L)
+                            Base64.encodeToString(image(c.id).readBytes(), Base64.NO_WRAP)
+                        }
+                        "restore" -> { restorePhoto(request.getJSONObject("data")); true }
+                        else -> error("Unknown operation")
+                    }
+                }
+                if (command == "restore") cards = withContext(Dispatchers.IO) { db.read() }
+                result.put("value", value)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { result.put("error", "照片处理失败，请检查文件和存储空间。") }
+            finally { busy = false }
+            reply(withContext(Dispatchers.Default) { result.toString() })
+        }
+    }
+
     override fun onCleared() { db.close() }
 }

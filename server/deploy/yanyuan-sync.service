@@ -1,0 +1,25 @@
+[Unit]
+Description=Yanyuan study sync
+After=network.target
+
+[Service]
+User=yanyuan-sync
+Group=yanyuan-sync
+StateDirectory=yanyuan-sync
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/yanyuan-sync
+ExecStart=/usr/local/bin/yanyuan-sync -owner /etc/yanyuan-sync/owner.sha256
+UMask=0077
+Environment=GOMEMLIMIT=96MiB GOMAXPROCS=2
+MemoryMax=192M
+CPUQuota=50%
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

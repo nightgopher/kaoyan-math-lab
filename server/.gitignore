@@ -1,0 +1,8 @@
+/sync
+/yanyuan-sync
+*.db
+*.db-*
+*.yystudy
+/owner/
+owner.sha256
+同步码.txt

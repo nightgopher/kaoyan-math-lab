@@ -48,10 +48,13 @@ private val mime = mapOf(
     "jpeg" to "image/jpeg", "webmanifest" to "application/manifest+json"
 )
 
+internal const val syncHost = "sync-study.hwj123hwj.asia"
+
 private class OfflineClient(
     context: Context,
     val changed: (String) -> Unit,
     val capture: (Source) -> Unit,
+    val book: PhotoBook,
 ) : WebViewClient() {
     private val assets = context.assets
     private val directory = LessonStore(context).directory
@@ -59,8 +62,10 @@ private class OfflineClient(
     private fun missing() = WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
         emptyMap(), ByteArrayInputStream("找不到这份学习资料，请返回上一页".toByteArray()))
 
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val uri = request.url
+        if (!request.isForMainFrame && uri.scheme == "https" && uri.authority == syncHost &&
+            uri.path?.startsWith("/v1/") == true && request.method in setOf("OPTIONS","GET","POST")) return null
         if (!uri.local() || request.method != "GET") return missing()
         val path = uri.path.orEmpty().removePrefix("/")
         if (path.startsWith('/') || path.split('/').any { it == ".." || it == "." } || '\\' in path || '\u0000' in path) return missing()
@@ -93,11 +98,32 @@ private class OfflineClient(
         return true
     }
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { changed(url) }
-    override fun onPageFinished(view: WebView, url: String) { changed(view.url ?: url) }
+    private var port: WebMessagePort? = null
+    override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+        port?.close()
+        port = null
+    }
+
+    override fun onPageFinished(view: WebView, url: String) {
+        changed(view.url ?: url)
+        if (view.url != "$origin/sync/" || url != view.url || port != null) return
+        val pair = view.createWebMessageChannel()
+        val local = pair[0]
+        port = local
+        local.setWebMessageCallback(object: WebMessagePort.WebMessageCallback() {
+            override fun onMessage(channel: WebMessagePort, message: WebMessage) {
+                if (port !== local || view.url != "$origin/sync/") return
+                book.photoRequest(message.data.orEmpty()) { reply ->
+                    if (port === local && view.url == "$origin/sync/") runCatching { local.postMessage(WebMessage(reply)) }
+                }
+            }
+        })
+        view.postWebMessage(WebMessage("yanyuan-photos-v1", arrayOf(pair[1])), Uri.parse(origin))
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -> Unit): WebView {
+fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -> Unit, book: PhotoBook): WebView {
     return WebView(context).apply {
         settings.apply {
             javaScriptEnabled = true
@@ -105,7 +131,7 @@ fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            blockNetworkLoads = true
+            blockNetworkLoads = false
             cacheMode = WebSettings.LOAD_NO_CACHE
             setGeolocationEnabled(false)
             setSupportZoom(false)
@@ -124,7 +150,7 @@ fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -
             override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult) =
                 dialog(message, result, false)
         }
-        webViewClient = OfflineClient(context, changed, capture)
+        webViewClient = OfflineClient(context, changed, capture, book)
         isVerticalScrollBarEnabled = false
     }
 }

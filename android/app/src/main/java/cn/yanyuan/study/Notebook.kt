@@ -39,7 +39,7 @@ fun CaptureSheet(close: () -> Unit, select: (Boolean) -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
             Text("收录一道错题", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("照片只保存在本机。建议先拍题干，解题思路写在笔记里。", color = Muted,
+            Text("默认保存在本机，可在「数据同步」手动备份。建议先拍题干。", color = Muted,
                 fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp, bottom = 18.dp))
             Button(onClick = { select(true) }, Modifier.fillMaxWidth().height(54.dp), shape = primaryShape) {
                 Icon(Icons.Outlined.PhotoCamera, null)
@@ -253,7 +253,7 @@ fun EditCard(book: PhotoBook, draft: Card, editing: Boolean) {
             OutlinedTextField(note, { note = it.take(2000) }, minLines = 3, maxLines = 7,
                 label = { Text("解题思路与检查点（选填）") }, placeholder = { Text("写下第一步和容易漏掉的条件") },
                 shape = primaryShape, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
-            Text("照片与笔记保存在本机，卸载会清除。", color = Muted, fontSize = 13.sp,
+            Text("卸载会清除本机照片，请先在「数据同步」备份。", color = Muted, fontSize = 13.sp,
                 modifier = Modifier.padding(vertical = 12.dp))
         }
         Button(onClick = {

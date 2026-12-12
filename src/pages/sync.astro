@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/sync.css';
+const base=import.meta.env.BASE_URL;
+const android=import.meta.env.PUBLIC_YANYUAN_ANDROID==='1';
+---
+<Base title="数据同步 · 燕园自习室">
+ <div id="sync-panel" data-pagefind-ignore>
+  <div class="heading"><div><h1>数据同步</h1><p>同步学习进度，备份拍题照片。</p></div><a class="button" href={base}>回到今日</a></div>
+  <div class="sync-grid">
+   <div>
+    <section class="paper">
+     <div class="panel-title"><h2 id="sync-title">个人登录</h2><span id="sync-badge">本机学习</span></div>
+     <p id="sync-message" role="status" aria-live="polite">不开启同步也可以离线学习。</p>
+     <form id="sync-login" hidden>
+      <label for="sync-code">个人同步码</label>
+      <input type="password" id="sync-code" required maxlength="65" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴你的 32 位同步码"/>
+      <p>仅供私人使用。登录即开启本机与个人服务器之间的加密同步。请先确认这是你的设备。</p>
+      <button class="button primary">登录并同步</button>
+     </form>
+     <div class="sync-actions" id="sync-connected" hidden>
+       <button class="button primary" id="sync-go">立即同步</button>
+       <button class="button" id="sync-out">退出登录</button>
+     </div>
+     <div id="sync-conflicts" hidden></div>
+    </section>
+    <section class="paper" id="sync-history" hidden>
+     <div class="panel-title"><h2>历史进度</h2><button class="text-button" id="sync-read">刷新</button></div>
+     <p>恢复前会先显示记录摘要。恢复后生成新版本，本机原进度会留一份副本。</p>
+     <select aria-label="选择历史版本" id="sync-list"></select>
+     <div class="sync-actions">
+      <button class="button" id="sync-preview">查看此版本</button>
+      <button class="button" id="sync-undo" hidden>查看本机上次副本</button>
+     </div>
+     <div id="sync-preview-box" hidden>
+       <p id="sync-summary-record"></p>
+       <button class="button primary" id="sync-restore">恢复为此版本</button>
+     </div>
+     {!android&&<details><summary>电脑备份与导入</summary>
+      <p>下载本机学习记录的加密副本，需使用同一份个人同步码恢复。文件不含拍题照片。</p>
+      <button class="button" id="sync-export">下载加密备份</button>
+      <label for="sync-import">选择备份文件预览</label><input type="file" id="sync-import" accept=".yystudy"/>
+     </details>}
+    </section>
+    <section class="paper" id="sync-album" hidden>
+     <div class="panel-title"><h2>拍题照片</h2><button class="text-button" id="album-read">查看云端</button></div>
+     <p>{android?'手动备份错题本中的照片、笔记和复习信息。恢复只补回本机缺少的照片，建议连上 Wi-Fi 操作。':'按需查看手机手动备份的拍题照片和笔记。'}</p>
+     {android&&<div class="sync-actions"><button id="album-save" class="button">备份拍题</button><button id="album-restore" class="button">恢复缺失照片</button></div>}
+     <p id="album-status" role="status">本机删除照片不会删除云端副本。</p>
+     <div id="album-list"></div>
+     <div id="album-view" hidden><h3></h3><img alt="已备份的错题"/><p></p></div>
+    </section>
+   </div>
+   <aside>
+    <section class="paper"><h2>同步范围</h2>
+     <ul>
+      <li>四科打卡、笔记、实际时长和成绩</li>
+      <li>英语与政治练习、站内错题和复习进度</li>
+      <li>90 天专项、数一学习记录和已交训练卷</li>
+     </ul>
+     <p>未交的 408 训练卷、随堂题草稿和专注计时留在当前设备。换设备前请回到首页，确认同步完成。</p>
+    </section>
+    <section class="paper"><h2>保管好同步码</h2>
+     <p>同步码用于个人登录和本机解密。请将它单独保存在可信位置，丢失后服务端无法解密备份。</p>
+     <p>退出登录会停止同步，保留本机学习内容。登录有效期为 90 天。</p>
+    </section>
+   </aside>
+  </div>
+ </div>
+ <script src="../lib/sync-panel.ts"></script>
+</Base>

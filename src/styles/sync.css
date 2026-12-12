@@ -1,0 +1,127 @@
+#sync-panel .sync-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 24px;
+}
+#sync-panel :is(.sync-grid > div, aside) {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+#sync-panel .paper {
+  min-width: 0;
+}
+#sync-panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+#sync-panel :is(p, li, summary, label) {
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+#sync-panel p {
+  margin: 12px 0;
+  color: var(--muted);
+  white-space: pre-line;
+}
+#sync-panel ul {
+  padding-left: 20px;
+}
+#sync-panel li {
+  margin: 10px 0;
+}
+#sync-panel :is(input, select) {
+  display: block;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font-size: 16px;
+  margin: 10px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+#sync-panel summary {
+  cursor: pointer;
+  color: var(--primary);
+  margin-top: 20px;
+}
+#sync-panel .sync-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#sync-panel .button {
+  min-height: 44px;
+}
+#sync-panel button:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+#sync-panel #sync-badge {
+  color: var(--primary);
+  font-size: 14px;
+}
+#sync-panel #sync-message {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+#sync-panel #sync-message[data-error] {
+  border-left: 3px solid #b4511c;
+}
+#sync-conflicts label {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 10px;
+  white-space: pre-wrap;
+  max-height: 230px;
+  overflow: auto;
+}
+#sync-conflicts input[type='radio'] {
+  display: inline;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+  width: 18px;
+  min-height: 18px;
+}
+#sync-conflicts label:has(:checked) {
+  background: var(--tint);
+  border-color: var(--primary);
+}
+#sync-conflicts button,
+#sync-panel details label {
+  display: block;
+  margin-top: 16px;
+}
+#album-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-height: 210px;
+  overflow: auto;
+}
+#album-view img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  #sync-panel .sync-grid {
+    display: block;
+  }
+  #sync-panel aside {
+    margin-top: 20px;
+  }
+  #sync-panel .panel-title {
+    flex-wrap: wrap;
+  }
+}
