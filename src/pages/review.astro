@@ -2,7 +2,9 @@
 import Base from '../layouts/Base.astro';
 import { buildBank } from '../lib/bank';
 
-const bank = buildBank();
+import { sprint } from '../data/sprint';
+
+const bank = buildBank(sprint);
 ---
 <Base title="错题复习 · 考研数学实验室" description="按间隔重复安排的错题复习：今天到期的错题，答对升档，连续答对毕业。">
   <section class="hero">

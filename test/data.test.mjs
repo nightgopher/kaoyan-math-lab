@@ -156,3 +156,51 @@ test('课时分布：三门课各有课时，且实验室都被引用', () => {
   assert.deepEqual([...usedCourses].sort(), ['calculus', 'linear-algebra', 'probability']);
   for (const lab of labs) assert.ok(usedLabs.has(lab.id), `实验室 ${lab.id} 没有任何课时引用`);
 });
+
+import { sprint } from '../src/data/sprint.ts';
+import { emptyProgress, loadProgress, recordSprintAnswer } from '../src/lib/progress.ts';
+
+test('一天速成：题目、例题、解析、引用和学习时长', () => {
+  const ids = new Set(Object.keys(quizzes));
+  const stems = new Set();
+  assert.equal(sprint.reduce((n, b) => n + b.minutes, 20), 360);
+  for (const b of sprint) {
+    assert.ok(!ids.has(b.id));
+    ids.add(b.id);
+    for (const q of b.questions) {
+      assert.ok(!stems.has(q.stem));
+      stems.add(q.stem);
+      assert.equal(new Set(q.options).size, 4);
+      assert.ok(Number.isInteger(q.answer) && q.options[q.answer]);
+      assert.ok(b.mixed || (q.rule && q.example));
+      assert.ok(q.steps.length >= 2);
+      for (const t of [q.stem, ...q.options, q.rule, q.example, ...q.steps]) {
+        renderTexAll(t, b.title + q.skill);
+      }
+    }
+  }
+});
+
+test('一天速成：旧进度兼容，重练不改首答、不重复计分，保留跨日复习', () => {
+  const p = emptyProgress();
+  delete p.sprint;
+  p.xp = 5;
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {getItem: () => JSON.stringify(p)} });
+  try {
+    const data = loadProgress();
+    const ref = sprint[0].id + '#0';
+    assert.deepEqual(data.sprint.answers, {});
+    recordSprintAnswer(data, ref, -1, false);
+    assert.equal(data.wrong[ref].count, 1);
+    recordSprintAnswer(data, ref, 1, true);
+    assert.deepEqual(data.sprint.answers[ref], { firstCorrect: false, choice: 1 });
+    assert.equal(data.wrong[ref].streak, 0);
+    recordSprintAnswer(data, ref + '1', 2, true);
+    recordSprintAnswer(data, ref + '1', 2, true);
+    assert.equal(data.xp, 6);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, 'localStorage', prior);
+    else delete globalThis.localStorage;
+  }
+});

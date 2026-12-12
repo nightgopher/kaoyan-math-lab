@@ -19,7 +19,8 @@ const firstLessonPath = lessons.length ? lessonPath(lessons[0]) : '/';
     <h1>让考研数学，没那么无聊。</h1>
     <p class="lead">每个核心概念配一个能动手的实验室：拖动点、调参数、跑模拟，亲眼看见定理发生。看完就练，练完就算分。</p>
     <div class="hero-actions">
-      <a class="button primary" href={firstLessonPath}>从第一课开始 →</a>
+      <a class="button primary" href={`${base}sprint/`}>高数一天速成 →</a>
+      <a class="button" href={firstLessonPath}>从第一课开始 →</a>
       <a class="button" href={`${base}daily/`}>每日五题</a>
       <a class="button" href={`${base}review/`} data-review-link>错题复习<template data-review-badge></template></a>
       <a class="button" href={`${base}labs/`} hidden data-continue-link>继续上次 →</a>
@@ -57,7 +58,7 @@ const firstLessonPath = lessons.length ? lessonPath(lessons[0]) : '/';
     <div class="section-head"><h2 id="courses-title">三门课</h2><span>按数学一考纲组织 · 卷面占比来自官方公布比例</span></div>
     <div class="course-grid">
       {courses.map((c) => (
-        <a class="course-card" style={`--course-hue:${c.hue};--course-accent:oklch(.45 .14 ${c.hue})`} href={`/course/${c.id}`}>
+        <a class="course-card" style={`--course-hue:${c.hue};--course-accent:oklch(.45 .14 ${c.hue})`} href={`${base}course/${c.id}/`}>
           <span class="badge">卷面 {c.weight}</span>
           <h3>{c.name}</h3>
           <p>{c.tagline}</p>

@@ -17,6 +17,7 @@ const chapterLessons = await Promise.all(course.chapters.map((ch) => lessonsOf(c
   <section class="course-hero" style={`--course-hue:${course.hue}`}>
     <span class="badge">数学一 · 卷面 {course.weight}</span>
     <h1>{course.name}</h1>
+    {course.id === 'calculus' && <a href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sprint/'}>高数一天速成 · 直接刷题 →</a>}
     <p>{course.tagline}　共 {course.chapters.length} 章 · 已上线课时 {all.filter((l) => l.data.course === course.id).length} 个。</p>
   </section>
 

@@ -1,4 +1,4 @@
-import { quizzes } from '../data/quizzes';
+import { quizzes, type QuizSet } from '../data/quizzes';
 import { tex } from './tex';
 
 export interface BankQuestion {
@@ -17,9 +17,9 @@ export interface BankPayload {
 }
 
 /** 全量题库（构建期渲染公式），供错题复习页与每日五题页嵌入 */
-export function buildBank(): BankPayload {
+export function buildBank(extra: QuizSet[] = []): BankPayload {
   const questions: BankQuestion[] = [];
-  for (const set of Object.values(quizzes)) {
+  for (const set of [...Object.values(quizzes), ...extra]) {
     set.questions.forEach((q, i) => {
       questions.push({
         ref: `${set.id}#${i}`,

@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+import { sprint } from '../data/sprint';
+import { tex } from '../lib/tex';
+import '../styles/sprint.css';
+
+const count = sprint.reduce((n, b) => n + b.questions.length, 0);
+const periods: Record<number, string> = { 0: '上午', 3: '下午', 7: '晚上' };
+const sine = Array.from({length: 121}, (_, i) => {
+  const x = (i - 60) / 25;
+  return [92 + x * 35, 50 - Math.sin(x) * 35].join(',');
+}).join(' ');
+---
+<Base title="高数一天速成 · 考研数学实验室" description="数学一高数的六小时训练。看例题，独立计算，马上重做错题。" focus>
+  <div class="sprint">
+    <div class="sprint-top">
+      <div>
+        <h1>高数一天速成</h1>
+        <p>数学一 · 6 小时净学习 · 40 道分题型练习 + 8 道闭卷自测</p>
+      </div>
+      <div class="tools">
+        <button class="button" id="recap">学习报告</button>
+        <button class="button primary" id="redo" disabled>重练错题（0）</button>
+      </div>
+    </div>
+    <p id="storage-warning" role="status" hidden>浏览器无法保存进度，本次练习仅在当前页面有效。</p>
+    <div class="desk">
+      <aside>
+        <div class="plan-head">
+          <b>今日进度</b>
+          <span id="done">0 / {count} 题</span>
+        </div>
+        <progress id="meter" aria-label="今日进度" value="0" max={count}></progress>
+        <details id="schedule" open>
+          <summary>切换专题</summary>
+          <nav aria-label="一天学习安排">
+            {sprint.map((b, i) => (
+              <>
+                {periods[i] && <small>{periods[i]}</small>}
+                <button data-block={b.id} data-name={b.title}>
+                  <span class="order">{String(i+1).padStart(2,'0')}</span>
+                  <span>{b.title}</span>
+                  <span class="duration">{b.minutes} 分</span>
+                </button>
+              </>
+            ))}
+          </nav>
+          <p>最后留 20 分钟重做错题。每学完一个专题，起身休息几分钟。</p>
+        </details>
+      </aside>
+
+      <section id="work" tabindex="-1" aria-label="练习区">
+        <div class="work-top">
+          <h2 id="topic"></h2>
+          <div id="numbers" aria-label="选择题号"></div>
+        </div>
+        <div id="content"></div>
+        <noscript>请开启 JavaScript 以使用即时判题和进度保存。</noscript>
+      </section>
+    </div>
+  </div>
+
+  {sprint.map(b => b.questions.map((q,i) => (
+    <template data-ref={b.id+'#'+i} data-answer={q.answer} data-block-id={b.id} data-mixed={!!b.mixed ? 'yes' : 'no'}>
+      {!b.mixed && <div class="method">
+        <div>
+          <h3>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14" stroke-linejoin="round"/>
+            </svg>
+            {q.skill}
+          </h3>
+          <p set:html={tex(q.rule)} />
+        </div>
+        {b.id === 'sprint-limit' && i === 0 &&
+          <svg viewBox="0 0 184 104" class="graph" role="img" aria-label="在原点附近，正弦曲线与直线 y 等于 x 近似重合">
+            <path d="M3 50H181M92 3V99" stroke="currentColor" opacity=".35"/>
+            <path d="M46 96L138 4" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <polyline points={sine} fill="none" stroke="var(--primary)" stroke-width="2.4"/>
+            <circle cx="92" cy="50" r="3" fill="var(--primary)"/>
+            <text x="145" y="11">y = x</text><text x="128" y="42" fill="var(--primary)">sin x</text>
+          </svg>}
+        <details class="sample" open>
+          <summary>看一道例题</summary>
+          <p set:html={tex(q.example)} />
+        </details>
+      </div>}
+      <div class="try">
+        <div class="question-head">
+          <strong>{b.mixed ? '闭卷计算' : '换你来算'} · 第 {i+1} / {b.questions.length} 题</strong>
+          <button id="toggle" class="text-button">收起选项</button>
+        </div>
+        <p class="problem" set:html={tex(q.stem)} />
+        <p id="paper" hidden>在纸上写出解题步骤和结果，再展开选项核对。</p>
+        <div class="choices">
+          {q.options.map((o, j) => (
+            <button class="quiz-option" data-choice={j}>
+              <span class="quiz-option-key">{'ABCD'[j]}</span>
+              <span set:html={tex(o)} />
+            </button>
+          ))}
+        </div>
+        <div id="solution" hidden aria-live="polite">
+          <p class="quiz-verdict"></p>
+          <ol>{q.steps.map(step => <li set:html={tex(step)} />)}</ol>
+        </div>
+        <div class="actions">
+          <button class="text-button" id="skip">不会，查看解法并加入错题</button>
+          <button class="button" id="again" hidden>重做本题</button>
+          <button class="button primary" id="advance" hidden>下一题 →</button>
+        </div>
+      </div>
+    </template>
+  )))}
+  <script>
+    import { mountSprint } from '../lib/sprint';
+    mountSprint();
+  </script>
+</Base>

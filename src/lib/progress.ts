@@ -22,8 +22,14 @@ export interface DailyRecord {
   total: number;
 }
 
+export interface SprintProgress {
+  current: string;
+  answers: Record<string, { firstCorrect: boolean; choice: number }>;
+}
+
 export interface ProgressData {
   version: 1;
+  sprint: SprintProgress;
   /** 课时 id -> 完成时间戳 */
   completed: Record<string, number>;
   /** 题组 id -> 成绩记录 */
@@ -44,7 +50,7 @@ const KEY = 'kaoyan-math-progress-v1';
 export const REVIEW_LADDER = [1, 3, 7, 15, 30];
 
 export function emptyProgress(): ProgressData {
-  return { version: 1, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
+  return { version: 1, sprint: { current: '', answers: {} }, completed: {}, quiz: {}, wrong: {}, daily: {}, xp: 0, days: [] };
 }
 
 let memoryFallback: ProgressData | null = null;
@@ -58,6 +64,7 @@ export function loadProgress(): ProgressData {
     if (data?.version !== 1) return emptyProgress();
     return {
       version: 1,
+      sprint: { current: data.sprint?.current ?? '', answers: data.sprint?.answers ?? {} },
       completed: data.completed ?? {},
       quiz: data.quiz ?? {},
       wrong: data.wrong ?? {},
@@ -196,4 +203,13 @@ export function recordDaily(date: string, score: number, total: number, results:
   touchDay(p);
   saveProgress(p);
   return p;
+}
+
+/** 当天重做只更新速成页掌握情况，保留原错题本的跨日复习计划。 */
+export function recordSprintAnswer(p: ProgressData, ref: string, choice: number, correct: boolean) {
+  const previous = p.sprint.answers[ref];
+  p.sprint.answers[ref] = { firstCorrect: previous?.firstCorrect ?? correct, choice };
+  if (!previous && correct) p.xp++;
+  if (!correct) markWrong(p, ref);
+  touchDay(p);
 }
