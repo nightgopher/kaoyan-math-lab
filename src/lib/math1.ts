@@ -1,3 +1,4 @@
+import { studyStorage } from './study-storage';
 import {
   gradeDrill,
   examChecklist,
@@ -93,18 +94,9 @@ export function mountMathOne() {
     get('notice').hidden = false;
     get('notice').textContent = s;
   };
-  try {
-    Object.assign(state, JSON.parse(localStorage.getItem(key) || '{}'));
-  } catch {
-    notice('无法读取本机记录，本次从空白进度开始。');
-  }
-  const save = () => {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-    } catch {
-      notice('当前浏览器无法保存进度，请不要刷新页面。');
-    }
-  };
+  const store = studyStorage(key, notice);
+  Object.assign(state, store.read());
+  const save = () => store.save(state);
   const paper = () => papers.find((p) => p.id === state.selected)!;
   const attempt = () => state.exams[state.selected];
   const running = () => !!attempt() && !attempt().submitted;
@@ -658,7 +650,7 @@ export function mountMathOne() {
   }
 
   function finish() {
-    if (!running()) return;
+    if (!running() || !store.current()) return;
     attempt().submitted = true;
     reviewing = false;
     const dialog = get('confirm') as HTMLDialogElement;
@@ -667,7 +659,7 @@ export function mountMathOne() {
   }
 
   function clock() {
-    if (!running()) return;
+    if (!running() || !store.current()) return;
     const left = secondsLeft(attempt().start, Date.now());
     if (!left) {
       finish();
