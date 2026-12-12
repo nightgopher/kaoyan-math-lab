@@ -1,3 +1,4 @@
+import { yearTask, checkYear, saveYearScore } from './annual';
 import { written } from '../data/written';
 import type { BankQuestion } from './bank';
 import { selectQuestions, savedQuestions, summarize, followUp } from './select';
@@ -39,6 +40,7 @@ function titleFor(mode: string, n: number) {
   }
 }
 const task = currentTask();
+const yearly = yearTask();
 const key = attemptKey(scope, round);
 let state: Attempt;
 let updateSheet: () => void;
@@ -179,13 +181,14 @@ function grade() {
   el('jump').hidden = !paper;
   el('jump').onclick = () => el('question-' + items.length).scrollIntoView();
   const saveScore = el('save-score') as HTMLButtonElement;
-  saveScore.hidden = !(paper && task && task.day === round && task.index === 1);
+  saveScore.hidden = !(paper && ((task && task.day === round && task.index === 1) || yearly?.subject==='cs'));
   saveScore.disabled = false;
   saveScore.textContent = `登记 ${score} 分并完成任务`;
   saveScore.onclick = () => {
-    if (!task || !confirm(`请确认已核对手写题。要将 ${score} 分登记到第 ${task.day} 天并完成本次任务吗？`))
-      return;
-    registerScore(task.day, task.index, score);
+    const date = yearly?.date ?? (task && `第 ${task.day} 天`);
+    if (!date || !confirm(`请确认已核对手写题。要将 ${score} 分登记到 ${date} 并完成本次任务吗？`)) return;
+    if (yearly?.subject==='cs') saveYearScore(yearly.date,'cs',score);
+    else if (task) registerScore(task.day, task.index, score);
     saveScore.textContent = `已登记 ${score} 分`;
     saveScore.disabled = true;
     el('finish-task').hidden = false;
@@ -285,7 +288,10 @@ function finish(auto = false) {
   state.finished = true;
   save();
   recordQuizAttempt('training-' + scope + '-' + round, correct, results);
-  if (!skipped && !paper) completeTask(task ?? state.task);
+  if (!skipped && !paper) {
+    if (yearly) checkYear(yearly.date, yearly.subject, true);
+    else completeTask(task ?? state.task);
+  }
   render();
   el('attempt').scrollIntoView();
 }

@@ -88,6 +88,7 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
   </article>
 
   <script>
+    import { yearTask, checkYear, annual } from '../../lib/annual';
     import { checkTask, currentTask } from '../../lib/plan';
     import { loadProgress, recordLesson } from '../../lib/progress';
 
@@ -96,14 +97,20 @@ const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
     const checkbox = document.getElementById('lesson-complete') as HTMLInputElement;
     const p0 = loadProgress();
     const task = currentTask();
+    const y=yearTask();
     if (task) {
       const label = document.querySelector('label[for="lesson-complete"]')!;
       label.textContent = `我已完成第 ${task.day} 天的本课任务`;
       checkbox.checked = p0.plan.entries[task.day]?.checked.includes(task.index) ?? false;
       document.getElementById('finish-task')!.addEventListener('click', () => recordLesson(lessonId, true));
+    } else if(y) {
+      document.getElementById('finish-task')!.addEventListener('click', () => recordLesson(lessonId, true));
+      checkbox.checked = annual().logs[y.date]?.done.includes(y.subject)??false;
+      document.querySelector('label[for="lesson-complete"]')!.textContent='完成 '+y.date+' 的本课任务';
     } else checkbox.checked = Boolean(p0.completed[lessonId]);
     checkbox.addEventListener('change', () => {
-      if (!task || checkbox.checked) recordLesson(lessonId, checkbox.checked);
+      if(y) checkYear(y.date,y.subject,checkbox.checked);
+      if ((!task && !y) || checkbox.checked) recordLesson(lessonId, checkbox.checked);
       if (task) checkTask(task.day, task.index, checkbox.checked);
     });
     // 记住最后访问的课时，首页“继续”用

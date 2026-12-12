@@ -1,0 +1,71 @@
+---
+import Mark from './Mark.astro';
+import {subjects,subjectNames} from '../data/year';
+const base=import.meta.env.BASE_URL;
+---
+<div id="year-desk" hidden>
+  <section class="lake">
+    <img src={base+'weiming.webp'} fetchpriority="high" alt="未名湖畔的博雅塔"/>
+    <div>
+      <h1>北大软微<span> · </span>四科备考</h1>
+      <p><span id="year-mode"></span><i></i><span id="year-budget"></span></p>
+      <div class="lake-cta">
+        <a class="button primary" id="year-next" href="#year-tasks"><span>开始今日学习</span><Mark name="arrow"/></a>
+        <a href={base+'plan/'}>查看全年计划<Mark name="right" size={16}/></a>
+      </div>
+    </div>
+  </section>
+  <div class="dashboard">
+    <div class="queue">
+      <section class="paper yt" id="year-tasks">
+        <div class="panel-title"><h2 id="y-date">今日任务</h2><a href={base} id="y-today" hidden>回到今天</a><span id="y-done" role="status"></span></div>
+        <div class="year-strip">
+          <button id="y-prev" aria-label="上一周"><Mark name="left" size={16}/></button>
+          <div id="y-week"></div>
+          <button id="y-next" aria-label="下一周"><Mark name="right" size={16}/></button>
+        </div>
+        <p class="y-detail" id="y-notice"></p>
+        <div id="year-list">
+          {(['book','math','cs','quiz'] as const).map(name=>
+            <div class="todo" hidden>
+              <label><input type="checkbox" aria-label="完成学习"/><Mark name="check" size={15}/></label>
+              <a class="task-link"><span class="task-art"><Mark name={name} size={24}/></span>
+              <div class="task-copy"><h3></h3><p></p></div>
+              <span class="duration"><Mark name="clock" size={15}/><span></span></span><Mark name="right"/></a>
+            </div>)}
+        </div>
+        <div class="y-tail"><a href={base+'plan/'}>调整全年计划</a><a href={base+'?sprint=1'}>数一与 408 · 90 天专项</a></div>
+      </section>
+      <section class="paper" id="year-log">
+        <div class="panel-title"><h2>学习复盘</h2><span id="y-saved" role="status"></span></div>
+        <form id="year-form">
+          <label>实际学习时长 <input name="minutes" type="number" min="0" max="1440" step="1" placeholder="分钟" inputmode="numeric"/> 分钟</label>
+          <details><summary>登记模考成绩（可选）</summary>
+          <div class="y-scores">{subjects.map(s=>{
+            const max=s==='cs'||s==='math'?150:100;
+            return <label>{subjectNames[s]} / {max}<input name={s} type="number" min="0" max={max} inputmode="decimal" step="0.5"/></label>
+          })}</div></details>
+          <textarea name="note" aria-label="四科复盘笔记" placeholder="今天卡在哪一步？下次从哪一道题开始？" rows="3" maxlength="3000"></textarea>
+          <button class="button">保存复盘</button>
+        </form>
+      </section>
+    </div>
+    <aside>
+      <section class="paper">
+        <div class="panel-title"><h2>本周安排</h2><span id="y-total"></span></div>
+        <div id="y-bars"></div>
+        <p class="y-detail" id="y-hours"></p>
+        <a class="y-link" href={base+'plan/#checkpoint'}>7 月评估 · 查看近四周记录 <Mark name="right" size={16}/></a>
+      </section>
+      <section class="paper">
+        <div class="panel-title"><h2>公共课</h2><a href={base+'review/'}>复习错题</a></div>
+        <a class="y-link" href={base+'english/'}>英语一 · 200 天 <b id="y-en"></b></a>
+        <a class="y-link" href={base+'politics/'}>政治 · 分阶段训练 <b id="y-po"></b></a>
+      </section>
+      <section class="paper toolbox">
+        <div class="panel-title"><h2>学习工具</h2></div>
+        <div>{([['fx','公式速查','formulas/'],['lab','实验室','labs/'],['timer','限时套卷','practice/#papers'],['book','错题本','review/']] as const).map(([name,title,url])=><a href={base+url}><Mark name={name} size={20}/>{title}</a>)}</div>
+      </section>
+    </aside>
+  </div>
+</div>

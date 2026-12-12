@@ -27,6 +27,7 @@ fun sourceFor(url: String, title: String?): Source {
     val topic = when (parts.firstOrNull()) {
         "lesson" -> parts.getOrNull(1)
         "course" -> parts.getOrNull(1)
+        "english", "politics" -> parts.first()
         "capture" -> uri.getQueryParameter("course")
         "practice" -> uri.getQueryParameter("scope")
         else -> null

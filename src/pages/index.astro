@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import YearDesk from '../components/YearDesk.astro';
+import '../styles/annual.css';
 import Mark from '../components/Mark.astro';
 import UnitIndex from '../components/UnitIndex.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -9,8 +11,11 @@ const tools = [
  ['fx','公式速查','formulas/'],['lab','交互实验室','labs/'],['timer','限时套卷','practice/#papers'],['book','七天冲刺','plan/#week']
 ] as const;
 ---
-<Base title="燕园自习室 · 北大软微 90 天冲刺">
+<Base title="燕园自习室 · 北大软微四科备考">
   <UnitIndex/>
+  <YearDesk/>
+  <div id="classic-desk" hidden>
+  <a class="classic-back" href={base}>← 返回四科计划</a>
   <section class="lake">
     <img src={base+'weiming.webp'} fetchpriority="high" alt="未名湖畔的博雅塔" />
     <div>
@@ -28,7 +33,7 @@ const tools = [
         <div class="panel-title">
           <h2 id="day-title">今日任务</h2>
           <span id="day-date"></span>
-          <a href={base} id="back-today" hidden>回到今天</a>
+          <a href={base+"?sprint=1"} id="back-today" hidden>回到今天</a>
           <span id="done-count" aria-live="polite"></span>
         </div>
         <progress id="done-bar" aria-label="已完成的任务数" max="4" value="0"></progress>
@@ -86,5 +91,12 @@ const tools = [
       <a class="paper stats-link" href={base+'review/'}><strong>错题本</strong><span id="due"></span><Mark name="right"/></a>
     </aside>
   </div>
-  <script src="../lib/dashboard.ts"></script>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const classic=params.has('day')||params.has('sprint')||location.hash==='#journal';
+    document.getElementById(classic?'classic-desk':'year-desk')!.hidden=false;
+    if(classic) import('../lib/dashboard');
+    else import('../lib/year-desk');
+  </script>
 </Base>

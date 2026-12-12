@@ -10,6 +10,6 @@ const run = (tool, args) => execFileSync(resolve('node_modules/.bin', tool), arg
 });
 run('astro', ['build', '--outDir', out]);
 run('pagefind', ['--site', out]);
-for (const file of ['index.html', 'practice/index.html', 'math1/index.html','pagefind/pagefind.js']) {
+for (const file of ['index.html', 'practice/index.html', 'english/index.html', 'politics/index.html', 'math1/index.html','pagefind/pagefind.js']) {
   if (!existsSync(resolve(out, file))) throw Error('Missing lesson asset ' + file);
 }

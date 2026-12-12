@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
         val onTop = selected != null || editor != null
         val active = when {
             isBook -> 4
-            path.startsWith("/course") || path.startsWith("/lesson") || path in listOf("/labs/","/formulas/","/sprint/") -> 1
+            path.startsWith("/course") || path.startsWith("/lesson") || path in listOf("/english/","/politics/","/labs/","/formulas/","/sprint/") -> 1
             path in listOf("/practice/", "/daily/", "/math1/") -> 3
             path == "/" || path == "/plan/" -> 0
             else -> -1
@@ -218,7 +218,7 @@ private fun Header(showBack: Boolean, back: () -> Unit, go: (String) -> Unit,
         else Icon(painterResource(R.drawable.tower), null, Modifier.size(50.dp), tint = Blue)
         Text("燕园自习室", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Ink, maxLines = 1)
         IconButton(onClick = { go("/search/") }) { Icon(Icons.Outlined.Search, "搜索考点", tint = Muted) }
-        IconButton(onClick = { go("/plan/") }) { Icon(Icons.Outlined.CalendarMonth, "90 天计划与设置", tint = Muted) }
+        IconButton(onClick = { go("/plan/") }) { Icon(Icons.Outlined.CalendarMonth, "全年计划与设置", tint = Muted) }
         IconButton(onClick = updates) {
             Box {
                 Icon(Icons.Outlined.SystemUpdate, if (available) "有更新可用" else "应用与题库更新", tint = if (available) Blue else Muted)

@@ -21,6 +21,9 @@ const bank=buildBank();
       <article><h2>分科练习</h2><p>每组 10 题。点击开始后计时 20 分钟，离开页面也会继续计时。</p>
         <div class="tablinks">{courses.map(c=><a href={'?scope='+c.id}>{c.short}</a>)}</div>
       </article>
+      <article><h2>英语一与政治</h2><p>练语境词汇、阅读和完形，按模块辨析政治考点。客观题答错后进入错题本。</p>
+        <div class="tablinks"><a href={withBase('english/')}>英语一 200 天</a><a href={withBase('politics/')}>政治分阶练习</a></div>
+      </article>
       <article id="papers"><h2>限时套卷</h2>
         <p>数学一、408 各两套，单卷 180 分钟。408 从随堂题组卷，另配 7 道手写题。两科都使用站内练习，成绩仅供复盘。</p>
         <div class="tablinks">

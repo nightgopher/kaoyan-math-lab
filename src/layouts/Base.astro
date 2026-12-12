@@ -9,14 +9,14 @@ interface Props {
   description?: string;
   focus?: boolean;
 }
-const { title, focus, description = '北大软微个人备考计划，数学一与 408 的课程、练习和错题复习。' } = Astro.props;
+const { title, focus, description = '北大软微个人备考计划，数学一、408、英语一和政治的课程、练习和错题复习。' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const android = import.meta.env.PUBLIC_YANYUAN_ANDROID === '1';
 const path = Astro.url.pathname.slice(base.length).split('/')[0];
 const nav = [
-  ['', '今日学习'], ['plan', '90 天计划'], ['courses','课程库'], ['practice','刷题训练'], ['review','错题本'],
+  ['', '今日学习'], ['plan', '全年计划'], ['courses','课程库'], ['practice','刷题训练'], ['review','错题本'],
 ];
-const current = ['lesson','course','labs','formulas','sprint'].includes(path)?'courses':['math1','daily'].includes(path)?'practice':path;
+const current = ['lesson','course','labs','formulas','sprint','english','politics'].includes(path)?'courses':['math1','daily'].includes(path)?'practice':path;
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -38,7 +38,7 @@ const current = ['lesson','course','labs','formulas','sprint'].includes(path)?'c
     </nav>
     <div class="utilities">
       <a href={base+'search/'} id="jump-search" aria-label="搜索课程和考点"><Mark name="search"/><span>搜索考点</span><kbd>⌘ K</kbd></a>
-      <a href={base+'plan/#settings'} aria-label="计划设置" title="计划设置"><Mark name="settings" size={21}/></a>
+      <a href={base+'plan/#year-settings'} aria-label="计划设置" title="计划设置"><Mark name="settings" size={21}/></a>
     </div>
   </div>
 </header>}
@@ -55,6 +55,7 @@ const current = ['lesson','course','labs','formulas','sprint'].includes(path)?'c
   <span><a href={base+'math1/'}>数一套卷</a>　<a href={base+'sprint/'}>高数速成</a></span>
 </footer>
 <script>
+  import { yearReturn } from '../lib/annual';
   import {completeTask, currentTask} from '../lib/plan';
   document.addEventListener('keydown',e=>{
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') {
@@ -63,6 +64,7 @@ const current = ['lesson','course','labs','formulas','sprint'].includes(path)?'c
     }
   });
   const task = currentTask();
+  if(!task) yearReturn();
   if(task){
     const back = document.querySelector<HTMLAnchorElement>('#return')!;
     back.href+='?day='+task.day;

@@ -1,0 +1,54 @@
+---
+import {politicsStages,subjects,subjectNames} from '../data/year';
+import {admissionUrl,examUrl} from '../data/site';
+const base=import.meta.env.BASE_URL;
+---
+<div class="heading"><div><h1>四科学习计划</h1><p id="annual-range"></p></div>
+<div class="tablinks"><a href="#year-settings">调整日程</a><a href="#checkpoint">7 月评估</a><a href="#classic-plan">90 天专项</a></div></div>
+<div class="shelf year-plan">
+  <section class="paper">
+    <div class="panel-title"><h2>在职备考</h2><span id="week-hours"></span></div>
+    <p>工作日先学英语，再用一段完整时间轮换数学一和 408。周末两门都练，考前为整卷留出连续 180 分钟。点击下面的日期可以预览任意一天。</p>
+    <div class="year-months" id="year-months"></div>
+    <form id="date-jump" class="y-form"><label>查看日期 <input type="date" name="date" required min="2026-01-01" max="2028-12-31"/></label><button class="button">查看任务</button></form>
+  </section>
+  <section class="paper">
+    <div class="panel-title"><h2>英语一 · 200 天</h2><a href={base+'english/'}>进入英语</a></div>
+    <p id="en-range"></p>
+    <p>5 天一组，依次练语境词义、阅读推断、完形和衔接、长句翻译、写作。微课用于热身，余下时间用自备真题精读。第 201 天起，先限时做真题，再按错因回看微课。</p>
+    <div class="tablinks">{['起步','精读','语篇','输出','限时'].map((label,i)=><a href={base+'english/?n='+(i*40+1)}>D{i*40+1} · {label}</a>)}</div>
+  </section>
+  <section class="paper">
+    <div class="panel-title"><h2>政治 · 分阶段加量</h2><a href={base+'politics/'}>进入政治</a></div>
+    {politicsStages.map(([,when,time,goal])=><div class="y-stage"><strong>{when}</strong><div><b>{time}</b><p>{goal}</p></div></div>)}
+    <p class="subtle">表中为在职安排。选择集中备考后，每天至少给政治 60 分钟。近期时政请配合当年权威材料。</p>
+  </section>
+  <section class="paper" id="checkpoint">
+    <div class="panel-title"><h2>7 月评估</h2><span>滚动 28 天</span></div>
+    <p id="y-check-range"></p>
+    <div id="review-stats"></div>
+    <p>6 月第一个和第三个周末各做一轮同条件摸底，记下分数和用时。7 月对比实际投入、两次成绩和每科卡点，先试排一周再决定是否增加时长。没有切换时，7 月以后仍按在职节奏排课。</p>
+    <a class="button" href={base+'#year-log'}>登记学习时长与成绩</a>
+  </section>
+  <section class="paper" id="year-settings">
+    <h2>调整全年日程</h2>
+    <p>全年打卡和复盘按自然日期保存，调整设置不会清空原有记录。结束日期只用于倒排训练，请按实际考试通知修改。</p>
+    <form id="y-settings" class="y-form">
+      <label>开始日 <input name="start" type="date" min="2026-12-01" max="2027-12-01" required/></label>
+      <label>计划终点 <input name="end" type="date" min="2027-07-01" max="2028-06-30" required/></label>
+      <label>工作日 <select name="weekday">{[90,120,150,180,240,300].map(n=><option value={n}>{n/60} 小时</option>)}</select></label>
+      <label>周末每天 <select name="weekend">{[240,300,360,420,480].map(n=><option value={n}>{n/60} 小时</option>)}</select></label>
+      <label class="y-wide"><input type="checkbox" name="intensive"/> 7 月后切换为集中备考</label>
+      <label>切换日 <input name="switchDate" type="date" min="2027-07-01" max="2028-06-30" required/></label>
+      <label>集中期每天 <select name="intensiveMinutes">{[300,360,420,480].map(n=><option value={n}>{n/60} 小时</option>)}</select></label>
+      <button class="button primary">保存日程</button>
+      <a class="button" href={base}>回到今日</a>
+      <span id="y-settings-status" role="status"></span>
+    </form>
+  </section>
+  <section class="paper">
+    <h2>核对报考年度</h2>
+    <p>按 2027 年底初试、2028 年入学规划。暂按<a href={admissionUrl} target="_blank" rel="noreferrer">北大软微 2027 年电子信息招生说明</a>的 01、02 方向准备。新年度的科目、日期以<a href="https://admission.pku.edu.cn/" target="_blank" rel="noreferrer">北大研招网</a>和<a href={examUrl} target="_blank" rel="noreferrer">研招网</a>为准。</p>
+  </section>
+</div>
+<script src="../lib/year-plan.ts"></script>

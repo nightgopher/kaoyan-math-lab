@@ -1,3 +1,4 @@
+import { publicLink } from '../data/public-study';
 import { base, completeTask, currentTask, unitsOnPage, persist } from '../lib/plan';
 import type { BankQuestion } from '../lib/bank';
 import { readDraft, saveDraft, type QuizDraft } from './quiz-session';
@@ -22,6 +23,8 @@ const cause = document.querySelector<HTMLSelectElement>('#cause')!;
 const frequent = document.querySelector<HTMLInputElement>('#frequent')!;
 const reasons = ['概念混淆', '条件遗漏', '方法不熟', '计算失误', '时间不够'];
 for (const reason of reasons) cause.add(new Option(reason, reason));
+const requestedSubject=new URLSearchParams(location.search).get('subject');
+if(requestedSubject==='english'||requestedSubject==='politics') subject.value=requestedSubject;
 filters.addEventListener('change', render);
 const byRef = new Map(bank.map((q) => [q.ref, q]));
 const unitFor = (q: BankQuestion) => units.find((u) => u.quiz === q.set);
@@ -73,8 +76,8 @@ function render() {
     const q = byRef.get(ref);
     if (!q) return false;
     const unit = unitFor(q);
-    const group = unit?.math === false ? 'cs' : 'math';
-    const course = unit?.course ?? 'calculus';
+    const group = publicLink(q.set,ref)?.subject ?? (unit?.math === false ? 'cs' : 'math');
+    const course = unit?.course ?? (group==='math'?'calculus':group);
     return (
       (!subject.value || subject.value === group || subject.value === course) &&
       (!cause.value || cause.value === (item.reason || 'none')) &&
@@ -87,7 +90,8 @@ function render() {
   for (const [ref, item] of entries) {
     const q = byRef.get(ref)!;
     const unit = unitFor(q);
-    const link = unit ? 'lesson/' + unit.id + '/' : 'sprint/';
+    const extra=publicLink(q.set,ref);
+    const link = extra?.link ?? (unit ? 'lesson/' + unit.id + '/' : 'sprint/');
     const details = document.createElement('details');
     details.className = 'block-solution';
     const summary = document.createElement('summary');
@@ -103,7 +107,7 @@ function render() {
       if (import.meta.env.PUBLIC_YANYUAN_ANDROID === '1') {
         const camera = document.createElement('a');
         const query = new URLSearchParams({
-          course: unit?.course ?? 'calculus', name: summary.textContent ?? '', lesson: unit?.id ?? '',
+          course: extra?.subject ?? unit?.course ?? 'calculus', name: summary.textContent ?? '', lesson: unit?.id ?? '',
         });
         camera.href = base + 'capture/?' + query;
         camera.textContent = '拍下解题过程';

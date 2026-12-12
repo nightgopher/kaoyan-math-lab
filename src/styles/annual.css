@@ -1,0 +1,408 @@
+.classic-back {
+  display: inline-block;
+  margin: 6px 0 16px;
+}
+#classic-plan {
+  margin-top: 28px;
+}
+#classic-plan > summary,
+.year-plan summary,
+.public-study summary,
+#year-log summary {
+  font-weight: 600;
+  color: var(--blue-ink);
+  cursor: pointer;
+}
+.year-plan h2,
+.public-study h2,
+#year-log h2 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+.year-plan p,
+.public-study .paper p,
+.y-detail {
+  font-size: 0.93rem;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.y-detail {
+  font-size: 14px;
+}
+.y-tail,
+.y-link,
+.pub-nav,
+.y-stage,
+#y-bars > div,
+.year-strip,
+.y-form,
+.y-scores {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.y-tail,
+.y-link,
+.pub-nav {
+  justify-content: space-between;
+}
+.y-tail,
+.y-link,
+.y-stage {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+.y-tail {
+  padding-bottom: 0;
+  flex-wrap: wrap;
+}
+.y-link:last-child {
+  padding-bottom: 0;
+}
+.y-link[aria-current='step'] {
+  font-weight: 700;
+  color: var(--blue-ink);
+}
+#y-bars {
+  margin: 10px 0 16px;
+}
+#y-bars > div {
+  display: grid;
+  grid-template-columns: 4em minmax(20px, 1fr) 8em;
+  text-align: right;
+  font-size: 0.88rem;
+  margin: 12px 0;
+}
+#y-bars progress {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+#y-done {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--primary);
+  font-weight: 600;
+}
+#y-today {
+  font-size: 13px;
+}
+#year-desk .yt {
+  padding-top: 22px;
+}
+#year-list .todo:first-child {
+  border-top: none;
+}
+.year-strip {
+  margin: 18px 0 10px;
+  gap: 6px;
+}
+.year-strip button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  height: 46px;
+  min-width: 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 9px;
+  padding: 3px;
+}
+#y-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  flex: 1;
+  gap: 4px;
+}
+#y-week a {
+  display: grid;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  gap: 4px;
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 9px 1px;
+  font-size: 16px;
+  position: relative;
+}
+#y-week span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+#y-week a:hover {
+  background: var(--surface);
+}
+#y-week a[aria-current],
+.year-months a[aria-current] {
+  color: white;
+  background: var(--primary);
+}
+#y-week a[aria-current] span {
+  color: white;
+}
+#y-week .y-complete:after {
+  content: '✓';
+  position: absolute;
+  right: 2px;
+  top: 0;
+  font-size: 11px;
+  color: var(--success);
+}
+#y-week .y-complete[aria-current]:after {
+  color: white;
+}
+#y-notice {
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0 12px;
+  margin-bottom: 0;
+}
+.year-months {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  margin: 20px 0;
+}
+.year-months a {
+  font-size: 14px;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 10px;
+  padding: 12px 6px;
+  background: var(--tint);
+}
+.y-stage {
+  align-items: baseline;
+  gap: 24px;
+}
+.y-stage strong {
+  width: 9em;
+  flex: none;
+  color: var(--blue-ink);
+}
+.y-stage p {
+  margin: 4px 0;
+}
+#review-stats {
+  background: var(--surface);
+  border-radius: 12px;
+  font-size: 0.92rem;
+  padding: 15px;
+  line-height: 2;
+}
+.y-form,
+.y-scores {
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}
+.y-form label,
+.y-scores label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+}
+#y-settings label {
+  flex: 1 1 180px;
+}
+#y-settings .y-wide {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  margin-top: 8px;
+  font-weight: 600;
+}
+.y-form input:not([type='checkbox']),
+.y-form select,
+#year-log input,
+.pub-nav select {
+  box-sizing: border-box;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 9px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+}
+.y-form input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--primary);
+}
+.y-form input:disabled,
+.y-form select:disabled {
+  opacity: 0.55;
+}
+#year-log input {
+  width: 105px;
+}
+#year-log form,
+.pub-output {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+#year-log form {
+  margin-top: 16px;
+}
+#year-log form button {
+  justify-self: start;
+}
+#year-log .y-scores {
+  margin-top: 12px;
+}
+#year-log textarea,
+.pub-output textarea {
+  font-size: 16px;
+  line-height: 1.7;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  resize: vertical;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.pub-nav {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 18px;
+}
+.pub-nav a {
+  font-size: 14px;
+  flex: none;
+}
+.pub-nav select {
+  font-size: 14px;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.pub-lesson {
+  margin-top: 18px;
+}
+.pub-lesson h2 {
+  margin: 5px 0;
+}
+.public-study .quiz {
+  margin: 0;
+}
+.public-study .quiz-stem,
+.public-study .quiz-explain,
+#pub-text {
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  font-size: 1.04rem;
+}
+#pub-text {
+  margin: 16px 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+#pub-text[lang='en'] {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.21rem;
+  color: var(--ink);
+  line-height: 1.72;
+}
+#pub-aid div {
+  font-size: 15px;
+  line-height: 1.8;
+  padding-top: 6px;
+}
+#pub-tabs details {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+#pub-tabs details a {
+  display: block;
+  padding: 9px 0 3px 12px;
+  border: none;
+}
+#pub-note {
+  font-family: inherit;
+}
+.pub-output .tools {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 580px) {
+  .year-strip {
+    gap: 2px;
+    margin-top: 13px;
+  }
+  #y-week {
+    gap: 1px;
+  }
+  #y-week a {
+    font-size: 14px;
+  }
+  .year-strip button {
+    min-width: 25px;
+  }
+  .y-tail a,
+  .y-link {
+    font-size: 13px;
+  }
+  .y-tail {
+    gap: 8px;
+  }
+  #year-desk .yt {
+    padding-top: 16px;
+  }
+  .y-stage {
+    display: block;
+    padding-bottom: 10px;
+  }
+  .y-stage strong {
+    display: block;
+    margin-bottom: 6px;
+    width: auto;
+  }
+  .year-months {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .year-months a {
+    font-size: 13px;
+  }
+  .pub-nav {
+    gap: 8px;
+  }
+  #pub-text {
+    padding: 14px;
+  }
+  .year-plan h2,
+  .public-study h2,
+  #year-log h2 {
+    font-size: 17px;
+  }
+  #year-desk .lake h1 {
+    font-size: clamp(19px, 5.55vw, 28px);
+  }
+  #year-desk .lake p {
+    max-width: 90%;
+  }
+  #year-mode {
+    white-space: nowrap;
+  }
+  .y-form label {
+    max-width: 100%;
+  }
+  #y-settings label {
+    flex: 1 1 135px;
+  }
+  #year-desk .panel-title {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #year-desk .panel-title h2 {
+    white-space: normal;
+  }
+}

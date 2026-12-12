@@ -12,6 +12,7 @@
   <details id="full-math-day"><summary>另有一整天复习数学时，查看 8 小时路线</summary></details>
 </template>
 <script>
+  import { yearTask, saveYearScore } from '../lib/annual';
   import { currentTask, registerScore } from '../lib/plan';
   import { loadProgress } from '../lib/progress';
   import { points, type Attempt } from '../lib/math1-score';
@@ -39,8 +40,11 @@
     const template = document.querySelector<HTMLTemplateElement>('#math-schedule');
     if (!template) return;
     const task = currentTask();
-    const planned = task?.index === 0 && (task.day === 71 || task.day === 73);
-    const paper = task?.day === 73 ? 'b' : 'a';
+    const annual = yearTask();
+    const yearly = annual?.subject === 'math' && new URLSearchParams(location.search).get('view') === 'exam';
+    const planned = yearly || (task?.index === 0 && (task.day === 71 || task.day === 73));
+    const label = yearly ? annual.date : task ? `第 ${task.day} 天` : '';
+    const paper = task?.day === 73 || (yearly && new URLSearchParams(location.search).get('paper') === 'b') ? 'b' : 'a';
     const tab = (view: string) => document.querySelector<HTMLButtonElement>(`#m-tabs [data-view="${view}"]`);
     const original = document.querySelector('#m-home > h2');
     const rows = document.querySelectorAll('#m-home > .dayline');
@@ -48,7 +52,7 @@
       original.before(template.content.cloneNode(true));
       const minutes = planned ? 180 : 24 * loadProgress().plan.hours;
       document.getElementById('math-budget')!.textContent = planned
-        ? `第 ${task.day} 天 · 数学一 ${paper.toUpperCase()} 卷` : `常规日 · 数学一 ${minutes} 分钟`;
+        ? `${label} · 数学一 ${paper.toUpperCase()} 卷` : `常规日 · 数学一 ${minutes} 分钟`;
       document.getElementById('regular-math')!.hidden = planned;
       document.getElementById('timed-math')!.hidden = !planned;
       document.getElementById('math-study')!.textContent = `${minutes - 50} 分钟`;
@@ -80,8 +84,9 @@
             alert('这份答卷已更新，请刷新后再次核对。');
             return;
           }
-          if (!confirm(`确认用数学一 ${paper.toUpperCase()} 卷估分 ${score} 分更新第 ${task.day} 天的记录？`)) return;
-          registerScore(task.day,task.index,score);
+          if (!confirm(`确认用数学一 ${paper.toUpperCase()} 卷估分 ${score} 分更新 ${label} 的记录？`)) return;
+          if (yearly) saveYearScore(annual.date,'math',score);
+          else if (task) registerScore(task.day,task.index,score);
           finish.textContent = `已登记 ${score} 分`;
           finish.disabled = true;
         };
@@ -94,7 +99,7 @@
         const row = options[index];
         if (!row || exam.querySelector('[data-planned]')) return;
         row.setAttribute('data-planned','');
-        row.querySelector('strong')?.prepend(`第 ${task.day} 天 · `);
+        row.querySelector('strong')?.prepend(`${label} · `);
         if (row !== options[0]) options[0].before(row);
       };
       new MutationObserver(highlight).observe(exam,{ childList:true });

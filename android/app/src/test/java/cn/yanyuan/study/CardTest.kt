@@ -38,9 +38,9 @@ class CardTest {
         assertEquals(first.lesson, reset.lesson)
     }
 
-    @Test fun allSevenSubjectsAreClassified() {
+    @Test fun mathAndCSAreExplicitlyClassified() {
         assertEquals(setOf("calculus","linear-algebra","probability"), subjects.keys.filter { first.copy(subject=it).math }.toSet())
-        assertEquals(setOf("structures","architecture","os","networks"), subjects.keys.filterNot { first.copy(subject=it).math }.toSet())
+        assertEquals(setOf("structures","architecture","os","networks"), subjects.keys.filter { first.copy(subject=it).cs }.toSet())
     }
 
     @Test fun dueQueueFollowsSubjectOrderAndReviewOutcome() {
@@ -58,6 +58,16 @@ class CardTest {
         val graduated = selectPhotos(cards, day, PhotoFilter.LEARNED, "")
         assertEquals(listOf(learned), graduated.visible)
         assertTrue(graduated.pending.isEmpty())
+    }
+
+    @Test fun publicSubjectsDoNotAppearIn408() {
+        val en = first.copy(id="en", subject="english")
+        val politics = first.copy(id="p", subject="politics")
+        val cards = listOf(en, politics)
+        assertTrue(selectPhotos(cards, day, PhotoFilter.CS, "").visible.isEmpty())
+        assertTrue(selectPhotos(cards, day, PhotoFilter.ALL, "408").visible.isEmpty())
+        assertEquals(listOf(en), selectPhotos(cards, day+1, PhotoFilter.ENGLISH, "英语").pending)
+        assertEquals(listOf(politics), selectPhotos(cards, day+1, PhotoFilter.POLITICS, "政治").pending)
     }
 
     @Test fun searchCombinesNoteTitleSubjectAndReasonWithoutChangingCards() {

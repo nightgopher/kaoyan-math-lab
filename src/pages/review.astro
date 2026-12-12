@@ -4,9 +4,10 @@ import UnitIndex from '../components/UnitIndex.astro';
 import { buildBank } from '../lib/bank';
 
 import { courses } from '../data/courses';
+import { languageSets,theorySets } from '../data/public-study';
 import { sprint } from '../data/sprint';
 
-const bank = buildBank(sprint);
+const bank = buildBank([...sprint,...languageSets,...theorySets]);
 ---
 <Base title="错题复习 · 燕园自习室" description="按间隔重复安排的错题复习：今天到期的错题，答对升档，连续答对毕业。">
   <section class="hero">
@@ -16,6 +17,7 @@ const bank = buildBank(sprint);
     <div id="filters" class="tools fields" hidden>
       <label>科目 <select id="subject">
         <option value="">全部科目</option><option value="math">数学一</option><option value="cs">408</option>
+        <option value="english">英语一</option><option value="politics">政治</option>
         {courses.map(c=><option value={c.id}>{c.name}</option>)}
       </select></label>
       <label>错因 <select id="cause"><option value="">全部错因</option><option value="none">未归类</option></select></label>

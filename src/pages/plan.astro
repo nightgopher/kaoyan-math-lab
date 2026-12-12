@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import UnitIndex from '../components/UnitIndex.astro';
-import {admissionUrl,examUrl,phases} from '../data/site';
+import YearPlan from '../components/YearPlan.astro';
+import '../styles/annual.css';
+import {phases} from '../data/site';
 import {allLessons,lessonPath,withBase} from '../lib/lessons-server';
 const lessons=await allLessons();
 const page=(title:string,path:string)=>({title,href:withBase(path)});
@@ -27,9 +29,13 @@ const shortWeek=[
     page('错题本','review/'),page('公式速查','formulas/')]},
 ];
 ---
-<Base title="90 天计划 · 燕园自习室">
+<Base title="全年计划 · 燕园自习室">
   <UnitIndex/>
-  <div class="heading"><div><h1>90 天学习计划</h1><p id="range"></p></div>
+  <YearPlan/>
+  <details class="paper" id="classic-plan">
+  <summary>数一与 408 · 原 90 天专项（保留独立记录）</summary>
+  <a class="classic-back" href={withBase('?sprint=1')}>打开专项任务</a>
+  <div class="heading"><div><h2>90 天学习计划</h2><p id="range"></p></div>
   <div class="tablinks"><a href="#week">考前 7 天</a><a href="#settings">调整计划</a></div></div>
   <div class="shelf route">
     {phases.map(p=><details class="paper stage">
@@ -57,12 +63,8 @@ const shortWeek=[
         </div>
       </div>)}
     </section>
-    <section class="paper">
-      <h2>报考提醒</h2>
-      <p>按<a href={admissionUrl} target="_blank" rel="noreferrer">北大软微 2027 年电子信息招生说明</a>，软件工程、人工智能统考方向考政治、英语一、数学一和 408。政治和英语一需另行安排。其他年份请核对当年招生目录。</p>
-      <p><a href={examUrl} target="_blank" rel="noreferrer">研招网</a>公布的 2027 研考初试为北京时间 2026 年 12 月 19–20 日。这里的 90 天是自主学习周期，结束日期仅用于排课。</p>
-    </section>
   </div>
+  </details>
   <script>
     import {phases,planFor,dateAt,taskCount} from '../data/site';
     import {base,getPlan,persist,unitsOnPage} from '../lib/plan';
@@ -115,7 +117,14 @@ const shortWeek=[
       document.getElementById('settings-status')!.textContent='计划已更新';
       document.getElementById('settings')!.scrollIntoView();
     };
-    if(['#settings','#week'].includes(location.hash))document.querySelector(location.hash)!.scrollIntoView();
+    function showSection(){
+      if(['#settings','#week','#classic-plan'].includes(location.hash)) {
+        document.querySelector<HTMLDetailsElement>('#classic-plan')!.open=true;
+        document.querySelector(location.hash)!.scrollIntoView();
+      }
+    }
+    window.addEventListener('hashchange',showSection);
+    showSection();
   </script>
 </Base>
 <style is:global>

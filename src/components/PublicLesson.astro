@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { english,politics } from '../data/public-study';
+import { englishSteps } from '../data/year';
+import '../styles/annual.css';
+const {kind}=Astro.props;
+const en=kind==='english';
+const title=en?'英语一 · 200 天':'思想政治理论';
+const base=import.meta.env.BASE_URL;
+---
+<Base title={title+' · 燕园自习室'}>
+  <div class="heading"><div><h1>{title}</h1><p id="pub-progress"></p></div>
+    <div class="tablinks"><a href={base+'plan/'}>全年计划</a><a href={base+'review/?subject='+kind}>本学科错题</a></div>
+  </div>
+  <div class="dashboard public-study" data-kind={kind}>
+    <div class="queue">
+      <section class="paper">
+        <div class="pub-nav">
+          <a id="pub-prev">上一课</a>
+          <select id="pub-select" aria-label="选择学习任务">
+            {en?Array.from({length:200},(_,i)=><option value={i+1}>D{i+1} · {english[Math.floor(i/5)].title} · {englishSteps[i%5]}</option>):
+              politics.map((p,i)=><option value={i+1}>{i+1} · {p.module} · {p.title}</option>)}
+          </select>
+          <a id="pub-next">下一课</a>
+        </div>
+        <div class="pub-lesson">
+          <div class="subtle" id="pub-label"></div>
+          <h2 id="pub-topic"></h2>
+          <p id="pub-guide"></p>
+          <article id="pub-text"></article>
+          <details id="pub-aid"><summary></summary><div></div></details>
+        </div>
+      </section>
+      <section class="quiz" id="pub-quiz" aria-label="课内辨析题">
+        <div class="quiz-head"><h2>随堂练习</h2><span>原创题 · 错题自动入本</span></div>
+        <div data-quiz-root>
+          <div class="quiz-dots" data-quiz-dots aria-hidden="true"></div>
+          <div data-quiz-body></div>
+          <div class="quiz-actions"><button type="button" class="button primary" data-quiz-next hidden>下一题 →</button></div>
+        </div>
+      </section>
+      <section class="paper pub-output">
+        <div class="panel-title"><h2 id="pub-write">我的答案</h2><span role="status" id="pub-state"></span></div>
+        <p id="pub-prompt"></p>
+        <textarea rows="5" id="pub-note" aria-label="本课练习笔记" placeholder="在这里写下答案或易错点，会保存在这台设备上。" maxlength="6000"></textarea>
+        <details id="pub-model"><summary>展开参考与自检</summary><p></p></details>
+        <div class="tools">
+          <button class="button primary" id="pub-complete">完成本课</button>
+          <a class="button" href={base+'?'} id="pub-back">返回学习任务</a>
+        </div>
+      </section>
+    </div>
+    <aside>
+      <section class="paper">
+        <div class="panel-title"><h2>{en?'五天一组':'六个模块'}</h2><span id="pub-unit"></span></div>
+        <div id="pub-tabs"></div>
+        <p class="subtle">{en?'40 组原创短文和微练习，用于打基础。每周再用自备英语一真题做整篇阅读，标出题号、用时和误判依据。':'前 30 课打基础。后续按轮次重访，先回忆再对照笔记。时政按当年大纲和正式发布的材料另补。'}</p>
+      </section>
+      <section class="paper">
+        <h2>{en?'真题怎么练':'材料怎么拆'}</h2>
+        {en?<p>第一遍计时，不查词。第二遍逐题划出原文依据，给错误选项标上偷换概念、范围扩大或因果倒置。最后用一句英文概括段意。</p>:
+          <p>圈出设问的主体和范围。用一句话写原理，紧接着引用材料的具体行为，最后回答设问。时政材料请核对发布主体和时间。</p>}
+        {!en&&<a href="https://www.gov.cn/yaowen/" target="_blank" rel="noreferrer">中国政府网 · 要闻 ↗</a>}
+      </section>
+    </aside>
+  </div>
+  <script src="../lib/public-lesson.ts"></script>
+</Base>
