@@ -38,7 +38,14 @@ export interface PlanDay {
   score?: number;
 }
 
+export interface StudyNote {
+  text?:string; title?:string; subject?:string; tags?:string; rank?:number; updated?:number;
+  images?:Record<string,number>;
+  archived?:number; reason?:string; memo?:string; mistakes?:number;
+  history?:Record<string,{at:number;correct:boolean;choice?:number;review?:boolean;correction?:string}>;
+}
 export interface ProgressData {
+  notes?:Record<string,StudyNote>;
   plan: { start: string; hours: number; entries: Record<number, PlanDay> };
   version: 1;
   sprint: SprintProgress;
@@ -147,7 +154,26 @@ export function recordLesson(lessonId: string, done: boolean): ProgressData {
   return p;
 }
 
+export function studyNote(p:ProgressData,ref:string){
+  const n:StudyNote=((p.notes??={})[ref]??={});
+  const w=p.wrong[ref];
+  if(w){
+    n.memo=w.memo??n.memo;
+    n.reason=w.reason??n.reason;
+    n.mistakes=Math.max(n.mistakes??0,w.count);
+  }
+  return n;
+}
+function logResult(p:ProgressData,r:QuizAnswerResult,at=Date.now(),review=false){
+  if(!r.ref|| (r.correct&&!p.notes?.[r.ref]&&!p.wrong[r.ref]))return;
+  const n=studyNote(p,r.ref);
+  const events=n.history??={};
+  events[crypto.randomUUID()]={at,review,correct:r.correct,choice:r.choice};
+  n.updated=at;
+  if(!r.correct)delete n.archived;
+}
 export interface QuizAnswerResult {
+  choice?:number;
   index: number;
   correct: boolean;
   /** 错题引用 `${quizId}#${index}`，复习页也复用 */
@@ -165,6 +191,7 @@ export function recordQuizAttempt(quizId: string, score: number, results: QuizAn
   p.xp += score;
   for (const r of results) {
     if (!r.correct && r.ref) markWrong(p, r.ref);
+    logResult(p,r);
   }
   touchDay(p);
   saveProgress(p);
@@ -172,7 +199,8 @@ export function recordQuizAttempt(quizId: string, score: number, results: QuizAn
 }
 
 function markWrong(p: ProgressData, ref: string): void {
-  const item = p.wrong[ref] ?? { count: 0, streak: 0, interval: 0, due: 0, last: 0 };
+  const old=p.notes?.[ref];
+  const item = p.wrong[ref] ?? { memo:old?.memo,reason:old?.reason,count: old?.mistakes??0, streak: 0, interval: 0, due: 0, last: 0 };
   item.count += 1;
   item.streak = 0;
   item.interval = REVIEW_LADDER[0];
@@ -187,6 +215,7 @@ export function recordReviewResults(results: QuizAnswerResult[], now = Date.now(
   for (const r of results) {
     if (!r.ref || !p.wrong[r.ref]) continue;
     const item = p.wrong[r.ref];
+    logResult(p,r,now,true);
     // 提前重做可以检验理解，只有到期后的独立回忆才算一次升档。
     if (r.correct && now < item.due) continue;
     item.last = now;
@@ -194,6 +223,7 @@ export function recordReviewResults(results: QuizAnswerResult[], now = Date.now(
       item.streak += 1;
       const next = REVIEW_LADDER[Math.min(item.streak, REVIEW_LADDER.length - 1)];
       if (item.streak >= REVIEW_LADDER.length) {
+        studyNote(p,r.ref).archived=now;
         delete p.wrong[r.ref]; // 连续答对 5 次，毕业
         continue;
       }
@@ -202,6 +232,7 @@ export function recordReviewResults(results: QuizAnswerResult[], now = Date.now(
       p.xp += 1;
     } else {
       item.count += 1;
+      studyNote(p,r.ref);
       item.streak = 0;
       item.interval = REVIEW_LADDER[0];
       item.due = now + REVIEW_LADDER[0] * DAY_MS;
@@ -223,6 +254,7 @@ export function recordDaily(date: string, score: number, total: number, results:
   if (first) p.xp += score; // 重刷当日不再重复加分
   for (const r of results) {
     if (!r.correct && r.ref) markWrong(p, r.ref);
+    logResult(p,r);
   }
   touchDay(p);
   saveProgress(p);
@@ -235,5 +267,6 @@ export function recordSprintAnswer(p: ProgressData, ref: string, choice: number,
   p.sprint.answers[ref] = { firstCorrect: previous?.firstCorrect ?? correct, choice };
   if (!previous && correct) p.xp++;
   if (!correct) markWrong(p, ref);
+  logResult(p,{ref,index:0,correct,choice});
   touchDay(p);
 }

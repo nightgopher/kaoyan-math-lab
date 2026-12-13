@@ -1,3 +1,4 @@
+import {noteEditor} from './note-editor';
 /**
  * 测验引擎：一题一屏，选项即判，即时反馈。
  * 页面在构建期把题面渲染成 HTML，通过 data 属性挂到容器上。
@@ -14,6 +15,7 @@ export interface QuizQuestionPayload {
 }
 
 export interface QuizAnswerResult {
+  choice?:number;
   index: number;
   correct: boolean;
   ref?: string;
@@ -96,7 +98,7 @@ export function mountQuiz(
     const q = payload.questions[i];
     const correct = oi === q.answer;
     if (correct) score++;
-    results.push({ index: i, correct, ref: q.ref });
+    results.push({ index: i, choice:oi, correct, ref: q.ref });
     dotResult(i, correct ? '1' : '0');
     return correct;
   }
@@ -120,6 +122,7 @@ export function mountQuiz(
     const feedback = body.querySelector<HTMLElement>('.quiz-feedback')!;
     feedback.hidden = false;
     feedback.innerHTML = `<p class="quiz-verdict ${correct ? 'right' : 'wrong'}">${correct ? stateMark.correct + ' 答对了' : stateMark.wrong + ' 答错了'}${correct ? '' : ` · 正确答案是 ${'ABCD'[q.answer] ?? q.answer + 1}`}</p><p class="quiz-explain">${q.explain}</p>`;
+    if(q.ref) feedback.append(noteEditor(q.ref));
     next.hidden = false;
     next.textContent = index === payload.questions.length - 1 ? '查看成绩 →' : '下一题 →';
     if (!restoring) next.focus();

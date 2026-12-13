@@ -1,3 +1,4 @@
+import {noteEditor} from './note-editor';
 import { studyStorage } from './study-storage';
 import {
   gradeDrill,
@@ -192,6 +193,7 @@ export function mountMathOne() {
     else {
       const feedback = root.querySelector<HTMLElement>('.explain')!;
       feedback.hidden = false;
+      feedback.append(noteEditor('math-'+type+'#'+i, (type==='diag'?'数学诊断':'数学精讲')+' · '+(q.t.content.textContent??'').trim().slice(0,220),'math'));
       feedback.prepend(
         el('strong', (picked === q.answer ? '答对了' : '需要复习') + ' · 答案 ' + letters[q.answer]),
       );
@@ -461,6 +463,7 @@ export function mountMathOne() {
         'quiet',
       ),
       worksheets[2 * i + phase].content.cloneNode(true),
+      noteEditor('math-sheet#'+(2*i+phase),topics[i].name+(phase?' · 独立复测':' · 分步笔算'),'math'),
     );
     const form = panel.querySelector('form')!;
     const inputs = Array.from(form.querySelectorAll('input'));
@@ -807,6 +810,7 @@ export function mountMathOne() {
     if (locked) {
       const explanation = body.querySelector<HTMLElement>('.explain')!;
       explanation.hidden = false;
+      explanation.append(noteEditor('math-paper-'+p.id+'#'+i,p.name+' 第 '+(i+1)+' 题 · '+(q.t.content.textContent??'').trim().slice(0,220),'math'));
       if (!a.answers[i]?.trim()) explanation.prepend(el('p', '此题未作答，计 0 分。'));
       if (i < 10 && a.answers[i]) explanation.prepend(el('p', '你的选择　' + letters[Number(a.answers[i])]));
       if (i >= 16) {

@@ -74,7 +74,7 @@ export function merge(
         .sort();
     }
     if (typeof l === 'number' && typeof r === 'number') {
-      if (['best', 'xp', 'attempts', 'count', 'last', 'due'].includes(k) || path.at(-2) === 'completed')
+      if (['best', 'xp', 'attempts', 'count', 'updated', 'mistakes', 'last', 'due'].includes(k) || path.at(-2) === 'completed')
         return Math.max(l, r);
     }
     // An unconfigured classic plan is not a decision to clear an existing start date.

@@ -1,0 +1,117 @@
+.note-editor {
+  margin: 16px 0 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 15px;
+}
+.note-editor summary,
+.note-card summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  line-height: 2;
+}
+.note-fields,
+.note-log,
+#note-list {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.note-pair {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+:is(#notebook, .note-editor) :is(input, textarea, select):not([hidden]) {
+  font: inherit;
+  padding: 11px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+}
+.note-tools,
+.note-thumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.note-thumbs:empty,
+.note-view:empty {
+  display: none;
+}
+.note-thumbs figure {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  align-items: center;
+}
+.note-thumbs img {
+  object-fit: cover;
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+}
+.note-view,
+.note-stem,
+.note-card {
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+  line-height: 1.8;
+  min-width: 0;
+}
+.note-view img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 12px auto;
+}
+.note-view,
+.note-excerpt {
+  white-space: pre-wrap;
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 10px;
+}
+.note-card h2 {
+  font-size: 1.15rem;
+  margin: 8px 0;
+}
+.note-card small,
+.note-editor small {
+  color: var(--muted);
+}
+.note-card > details {
+  margin: 8px 0;
+}
+#note-tabs {
+  margin-top: 16px;
+}
+#note-tabs button {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+#note-tabs [aria-pressed='true'] {
+  color: white;
+  background: var(--primary);
+}
+#notebook {
+  max-width: 920px;
+  margin: 0 auto;
+}
+@media (max-width: 520px) {
+  #notebook > .paper > .note-pair {
+    grid-template-columns: 1fr;
+  }
+  .note-fields textarea {
+    font-size: 16px;
+  }
+}

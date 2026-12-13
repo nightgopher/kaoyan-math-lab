@@ -1,3 +1,4 @@
+import {noteEditor} from './note-editor';
 import { touchDay, loadProgress, saveProgress, recordSprintAnswer } from './progress';
 
 export function mountSprint() {
@@ -250,6 +251,7 @@ export function mountSprint() {
         if (i === choice && !correct) b.classList.add('is-wrong');
       });
       const verdict = content.querySelector<HTMLElement>('.quiz-verdict')!;
+      if(!document.querySelector('[data-track="circuit"]')&&!content.querySelector('.note-editor')) verdict.after(noteEditor(q.ref));
       verdict.classList.add(correct ? 'right' : 'wrong');
       verdict.textContent = (correct ? '✓ 答对了' : choice < 0 ? '已加入错题' : '选了 ' + 'ABCD'[choice] + '，再想一遍')
         + ' · 正确答案 ' + 'ABCD'[q.answer];

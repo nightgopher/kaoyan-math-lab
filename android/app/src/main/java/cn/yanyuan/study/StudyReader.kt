@@ -123,7 +123,7 @@ private class OfflineClient(
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -> Unit, book: PhotoBook): WebView {
+fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -> Unit, book: PhotoBook, choose: (ValueCallback<Array<Uri>>) -> Unit): WebView {
     return WebView(context).apply {
         settings.apply {
             javaScriptEnabled = true
@@ -137,6 +137,11 @@ fun studyReader(context: Context, changed: (String) -> Unit, capture: (Source) -
             setSupportZoom(false)
         }
         webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                if (view.url?.startsWith("$origin/") != true || "image/*" !in params.acceptTypes) return false
+                choose(callback)
+                return true
+            }
             private fun dialog(text: String, result: JsResult, confirm: Boolean): Boolean {
                 val builder = AlertDialog.Builder(context).setTitle("燕园自习室").setMessage(text)
                     .setPositiveButton("确认") { _, _ -> result.confirm() }

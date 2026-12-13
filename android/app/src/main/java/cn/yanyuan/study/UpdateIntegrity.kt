@@ -15,7 +15,7 @@ internal const val MAX_UNPACKED = 96L * 1024 * 1024
 internal val requiredPages = setOf(
     "index.html", "plan/index.html", "practice/index.html", "daily/index.html",
     "sync/index.html", "english/index.html", "politics/index.html",
-    "review/index.html", "courses/index.html", "math1/index.html", "pagefind/pagefind.js"
+    "notes/index.html", "review/index.html", "courses/index.html", "math1/index.html", "pagefind/pagefind.js"
 )
 
 internal data class Asset(val name: String, val size: Long, val sha256: String) {

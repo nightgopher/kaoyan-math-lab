@@ -1,3 +1,4 @@
+import {noteEditor} from './note-editor';
 import { yearTask, checkYear, saveYearScore } from './annual';
 import { written } from '../data/written';
 import type { BankQuestion } from './bank';
@@ -120,7 +121,7 @@ function render() {
       const solution = document.createElement('div');
       solution.className = 'solution';
       solution.innerHTML = `<b class="${right ? '' : 'missed'}">${msg} · 正确答案 ${'ABCD'[q.answer]}</b><p>${q.explain}</p><a href="${base}lesson/${unit.id}/">回看 · ${unit.title}</a>`;
-      row.append(solution);
+      row.append(solution,noteEditor(q.ref));
     }
     root.append(row);
   });
@@ -136,7 +137,7 @@ function render() {
       const link = document.createElement('a');
       link.href = base + 'lesson/' + unit.id + '/';
       link.textContent = '回看 · ' + unit.title;
-      row.append(link);
+      row.append(link,noteEditor("written-"+round+"#"+i,question,"cs"));
       steps.forEach((step, j) => {
         const label = document.createElement('label');
         const input = document.createElement('input');
@@ -287,7 +288,7 @@ function finish(auto = false) {
   }
   state.finished = true;
   save();
-  recordQuizAttempt('training-' + scope + '-' + round, correct, results);
+  recordQuizAttempt('training-' + scope + '-' + round, correct, results.map(r=>({...r,choice:state.choices[r.index]})));
   if (!skipped && !paper) {
     if (yearly) checkYear(yearly.date, yearly.subject, true);
     else completeTask(task ?? state.task);

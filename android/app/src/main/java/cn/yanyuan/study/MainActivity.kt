@@ -68,6 +68,45 @@ class MainActivity : ComponentActivity() {
         if (uri != null) book.importPhoto(uri)
     }
 
+    private var attachment: android.webkit.ValueCallback<Array<Uri>>? = null
+    private var captureUri: Uri? = null
+
+    private fun finishAttachment(uri: Uri?) {
+        val callback = attachment
+        attachment = null
+        captureUri = null
+        callback?.onReceiveValue(uri?.let { arrayOf(it) })
+    }
+
+    private val notePicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) {
+        finishAttachment(it)
+    }
+    private val noteCamera = registerForActivityResult(ActivityResultContracts.TakePicture()) {
+        finishAttachment(if (it) captureUri else null)
+    }
+
+    private fun chooseAttachment(callback: android.webkit.ValueCallback<Array<Uri>>) {
+        if (attachment != null) return callback.onReceiveValue(null)
+        attachment = callback
+        android.app.AlertDialog.Builder(this).setTitle("添加笔记图解")
+            .setItems(arrayOf("从相册选择", "拍照")) { _, index ->
+                try {
+                    if (index == 0) {
+                        notePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    } else {
+                        val file = cacheDir.resolve("capture/notebook.jpg")
+                        file.parentFile?.mkdirs()
+                        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.capture", file)
+                        captureUri = uri
+                        noteCamera.launch(uri)
+                    }
+                } catch (_: Exception) {
+                    finishAttachment(null)
+                    Toast.makeText(this, "无法打开，请尝试其他方式", Toast.LENGTH_SHORT).show()
+                }
+            }.setOnCancelListener { finishAttachment(null) }.show()
+    }
+
     private fun selectImage(useCamera: Boolean) {
         book.dismissChooser()
         try {
@@ -86,7 +125,7 @@ class MainActivity : ComponentActivity() {
         reader = studyReader(this, {
             current = it
             hasBack = reader.canGoBack()
-        }, book::choose, book)
+        }, book::choose, book, ::chooseAttachment)
         val last = state?.getString("url")?.takeIf { it.startsWith("$origin/") }
         reader.loadUrl(last ?: "$origin/")
         if (state == null) updates.checkLatest(manual = false)

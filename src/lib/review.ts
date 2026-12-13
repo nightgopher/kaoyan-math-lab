@@ -1,9 +1,10 @@
+import {noteEditor} from './note-editor';
 import { publicLink } from '../data/public-study';
 import { base, completeTask, currentTask, unitsOnPage, persist } from '../lib/plan';
 import type { BankQuestion } from '../lib/bank';
 import { readDraft, saveDraft, type QuizDraft } from './quiz-session';
 import { mountQuiz } from '../lib/quiz-engine';
-import { loadProgress, recordReviewResults, todayISO, type WrongItem } from '../lib/progress';
+import { loadProgress, studyNote, recordReviewResults, todayISO, type WrongItem } from '../lib/progress';
 
 const bank = JSON.parse(
   document.querySelector<HTMLScriptElement>('[data-bank]')!.textContent || '{"questions":[]}',
@@ -48,7 +49,7 @@ function annotation(ref: string, item: WrongItem) {
   const saved = document.createElement('span');
   saved.className = 'subtle';
   saved.setAttribute('role', 'status');
-  saved.textContent = '自动保存在本机，随错题移出。';
+  saved.textContent = '自动保存在本机，毕业后保留。';
   form.append(reasonLabel, noteLabel, saved);
   function save() {
     const progress = loadProgress();
@@ -59,10 +60,11 @@ function annotation(ref: string, item: WrongItem) {
     }
     entry.memo = memo.value;
     entry.reason = reason.value;
+    studyNote(progress,ref);
     persist(progress);
     saved.textContent = document.getElementById('storage-warning')
       ? '本次修改只在当前页面保留。'
-      : '已保存，随错题移出。';
+      : '已保存，毕业后保留。';
   }
   reason.onchange = save;
   memo.oninput = save;
@@ -115,7 +117,7 @@ function render() {
         camera.style.marginInlineStart = '16px';
         body.append(camera);
       }
-      details.append(body, annotation(ref, item));
+      details.append(body, annotation(ref, item), noteEditor(ref));
     });
     const meta = document.createElement('p');
     meta.className = 'subtle';

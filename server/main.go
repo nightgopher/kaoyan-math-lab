@@ -98,6 +98,8 @@ func (s *service) routes() http.Handler {
 	m.HandleFunc("GET /v1/history", s.history)
 	m.HandleFunc("GET /v1/data/{id}", s.download)
 	m.HandleFunc("POST /v1/data/{id}", s.put)
+	m.HandleFunc("GET /v1/attachments/{id}", s.download)
+	m.HandleFunc("POST /v1/attachments/{id}", s.put)
 	m.HandleFunc("GET /v1/photos", s.photos)
 	m.HandleFunc("GET /v1/photos/{id}", s.download)
 	m.HandleFunc("POST /v1/photos/{id}", s.put)
@@ -200,7 +202,7 @@ func (s *service) history(w http.ResponseWriter, r *http.Request) {
 	reply(w, all)
 }
 func (s *service) photos(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.db.QueryContext(r.Context(), "SELECT id,tag FROM photos ORDER BY rowid DESC")
+	rows, err := s.db.QueryContext(r.Context(), "SELECT id,tag FROM photos WHERE id NOT LIKE 'note:%' ORDER BY rowid DESC")
 	if err != nil {
 		fail(w, 500)
 		return
@@ -222,12 +224,17 @@ func (s *service) photos(w http.ResponseWriter, r *http.Request) {
 	reply(w, all)
 }
 func (s *service) download(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
 	q := "SELECT data FROM history WHERE id=?"
+	if strings.HasPrefix(r.URL.Path, "/v1/attachments/") {
+		id = "note:" + id
+		q = "SELECT data FROM photos WHERE id=?"
+	}
 	if strings.HasPrefix(r.URL.Path, "/v1/photos/") {
 		q = "SELECT data FROM photos WHERE id=?"
 	}
 	var b []byte
-	err := s.db.QueryRowContext(r.Context(), q, r.PathValue("id")).Scan(&b)
+	err := s.db.QueryRowContext(r.Context(), q, id).Scan(&b)
 	if errors.Is(err, sql.ErrNoRows) {
 		fail(w, 404)
 		return
@@ -241,7 +248,8 @@ func (s *service) download(w http.ResponseWriter, r *http.Request) {
 }
 func (s *service) put(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	photo := strings.HasPrefix(r.URL.Path, "/v1/photos/")
+	attachment := strings.HasPrefix(r.URL.Path, "/v1/attachments/")
+	photo := attachment || strings.HasPrefix(r.URL.Path, "/v1/photos/")
 	limit := int64(maxData)
 	if photo {
 		limit = maxPhoto
@@ -274,6 +282,9 @@ func (s *service) put(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
+		if attachment {
+			id = "note:" + id
+		}
 		var last string
 		var size int64
 		err = tx.QueryRow("SELECT tag FROM photos WHERE id=?", id).Scan(&last)
@@ -281,6 +292,14 @@ func (s *service) put(w http.ResponseWriter, r *http.Request) {
 			last = "new"
 		} else if err != nil {
 			fail(w, 500)
+			return
+		}
+		if attachment && last != "new" {
+			if last == tag {
+				reply(w, map[string]int{"id": 0})
+			} else {
+				fail(w, 409)
+			}
 			return
 		}
 		if last != r.Header.Get("If-Match") {

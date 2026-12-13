@@ -85,7 +85,7 @@ export async function request(
   headers: Record<string, string> = {},
 ) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), path.startsWith('photos/') ? 150000 : 30000);
+  const timer = setTimeout(() => ctl.abort(), path.startsWith('photos/') || path.startsWith('attachments/') ? 150000 : 30000);
   try {
     const r = await fetch(api + path, {
       method,
@@ -241,6 +241,10 @@ export async function syncNow(resolve?: Choices, restore?: Restore, auto = false
     if (changed && Object.keys(local).length) await record('undo', local);
     let id = latest;
     if (!same(remote, data)) {
+      if(data[progressKey]?.notes){
+        const {uploadImages}=await import('./note-images');
+        await uploadImages(s,data[progressKey].notes,remote[progressKey]?.notes);
+      }
       const packet = await seal(s, 'study', data);
       if (!same(local, capture())) throw Error('正在编辑，稍后重试。');
       id = json<{ id: number }>(await request(s.token, 'data/' + latest, 'POST', packet)).id;

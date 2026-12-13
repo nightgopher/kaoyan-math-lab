@@ -12,8 +12,8 @@ const bank = buildBank([...sprint,...languageSets,...theorySets]);
 <Base title="错题复习 · 燕园自习室" description="按间隔重复安排的错题复习：今天到期的错题，答对升档，连续答对毕业。">
   <section class="hero">
     <UnitIndex/>
-    <h1>错题本</h1>
-    <p class="lead">答错后隔一天再练。到期答对后，分别隔 3、7、15、30 天复习，连续通过五次后移出。提前做对不会跳过复习，答错从头开始。</p>
+    <div class="panel-title"><h1>错题本</h1><a class="button" href={import.meta.env.BASE_URL+'notes/'}>我的笔记 →</a></div>
+    <p class="lead">答错后隔一天再练。到期答对后，分别隔 3、7、15、30 天复习，连续通过五次后归档到「我的笔记」。提前做对不会跳过复习，答错从头开始。</p>
     <div id="filters" class="tools fields" hidden>
       <label>科目 <select id="subject">
         <option value="">全部科目</option><option value="math">数学一</option><option value="cs">408</option>

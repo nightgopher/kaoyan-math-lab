@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import UnitIndex from '../components/UnitIndex.astro';
+import {buildBank} from '../lib/bank';
+import {languageSets,theorySets} from '../data/public-study';
+import {sprint} from '../data/sprint';
+const bank=buildBank([...sprint,...languageSets,...theorySets]);
+---
+<Base title="我的笔记 · 燕园自习室">
+<UnitIndex/>
+<div class="heading"><div><h1>我的笔记</h1><p id="note-count"></p></div>
+<div class="tablinks"><a href={import.meta.env.BASE_URL+'review/'}>复习错题</a><button class="button primary" id="note-create">＋ 新笔记</button></div></div>
+<section id="notebook" data-pagefind-ignore>
+<div class="paper">
+<div class="note-pair"><input type="search" placeholder="搜题目、批注、标签和订正" aria-label="搜索笔记" id="note-find"/>
+<select id="note-subject" aria-label="笔记科目"><option value="">全部科目</option></select></div>
+<div class="note-tools" id="note-tabs"></div>
+</div>
+<div id="note-list"></div>
+</section>
+<script type="application/json" id="note-bank" set:html={JSON.stringify(bank.questions).replace(/</g,'\\u003c')}/>
+<script src="../lib/notebook.ts"></script>
+</Base>

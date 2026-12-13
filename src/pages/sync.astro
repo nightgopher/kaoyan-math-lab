@@ -37,7 +37,7 @@ const android=import.meta.env.PUBLIC_YANYUAN_ANDROID==='1';
        <button class="button primary" id="sync-restore">恢复为此版本</button>
      </div>
      {!android&&<details><summary>电脑备份与导入</summary>
-      <p>下载本机学习记录的加密副本，需使用同一份个人同步码恢复。文件不含拍题照片。</p>
+      <p>下载本机学习记录的加密副本，需使用同一份个人同步码恢复。文件不含图解附件和拍题照片。</p>
       <button class="button" id="sync-export">下载加密备份</button>
       <label for="sync-import">选择备份文件预览</label><input type="file" id="sync-import" accept=".yystudy"/>
      </details>}
@@ -55,7 +55,7 @@ const android=import.meta.env.PUBLIC_YANYUAN_ANDROID==='1';
     <section class="paper"><h2>同步范围</h2>
      <ul>
       <li>四科打卡、笔记、实际时长和成绩</li>
-      <li>英语与政治练习、站内错题和复习进度</li>
+      <li>英语与政治练习、站内错题和复习进度</li><li>我的笔记与图解附件自动加密同步，图片在打开笔记时下载</li>
       <li>90 天专项、数一学习记录和已交训练卷</li>
      </ul>
      <p>未交的 408 训练卷、随堂题草稿和专注计时留在当前设备。换设备前请回到首页，确认同步完成。</p>

@@ -129,3 +129,23 @@ func TestSnapshot(t *testing.T) {
 	}
 	check(t, c.request("GET", "/v1/data/2", ""), 404)
 }
+
+func TestNoteAttachment(t *testing.T) {
+	_, c := start(t)
+	id := "11111111-1111-4111-b111-111111111111"
+	path := "/v1/attachments/" + id
+	tag, b := random(32), "\x01"+random(36)
+	for _, v := range []string{tag, tag} {
+		check(t, c.request("POST", path, b, "If-Match", "new", "X-Photo-Tag", v), 200)
+	}
+	check(t, c.request("POST", path, b, "If-Match", "new", "X-Photo-Tag", random(32)), 409)
+	r := c.request("GET", path, "")
+	check(t, r, 200)
+	if r.Body.String() != b {
+		t.Fatal("attachment changed")
+	}
+	if strings.Contains(c.request("GET", "/v1/photos", "").Body.String(), id) {
+		t.Fatal("attachment exposed in album")
+	}
+	check(t, c.request("GET", "/v1/photos/"+id, ""), 404)
+}
