@@ -105,6 +105,7 @@ export function mountQuiz(
 
   function choose(oi: number, btn: HTMLButtonElement, restoring = false) {
     if (locked) return;
+    if (!restoring && index === 0) document.dispatchEvent(new Event('study:practice-start'));
     locked = true;
     const q = payload.questions[index];
     const correct = evaluate(index, oi);
@@ -143,6 +144,7 @@ export function mountQuiz(
     body.innerHTML = `<p class="quiz-score-line"><strong>${score}</strong> / ${total}</p><p class="quiz-score-note">${verdict}</p>`;
     next.hidden = false;
     next.textContent = '再练一次';
+    if (!restoring) document.dispatchEvent(new Event('study:practice-finish'));
     if (!restoring) onFinish?.(score, total, results);
   }
 

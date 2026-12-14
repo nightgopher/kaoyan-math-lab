@@ -286,6 +286,7 @@ function finish(auto = false) {
     render();
     return;
   }
+  document.dispatchEvent(new Event('study:practice-finish'));
   state.finished = true;
   save();
   recordQuizAttempt('training-' + scope + '-' + round, correct, results.map(r=>({...r,choice:state.choices[r.index]})));
@@ -315,6 +316,7 @@ function prepare() {
       ? `闭卷作答 ${minutes} 分钟，回看课时和订正 ${budget - minutes - redo} 分钟，再练 ${redo} 分钟。只有闭卷部分计时。`
       : '先独立完成整组题，再看错题解析。有纸笔的话，记下拿不准的题号。';
   const begin = (questions = fresh) => {
+    document.dispatchEvent(new Event('study:practice-start'));
     const prior = readAttempt(key);
     if (
       prior &&

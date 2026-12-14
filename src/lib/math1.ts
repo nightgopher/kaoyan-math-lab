@@ -165,6 +165,7 @@ export function mountMathOne() {
 
   function openTopic(i: number, from?: number) {
     state.lesson = i;
+    document.dispatchEvent(new CustomEvent('study:lesson-open', { detail: i }));
     returnQuestion = from;
     go('learn');
   }
@@ -416,6 +417,7 @@ export function mountMathOne() {
   }
   function openDrill(i: number) {
     state.lesson = i;
+    document.dispatchEvent(new CustomEvent('study:practice-start', { detail: i }));
     go('drill');
   }
   function practice(repeat = false) {
@@ -554,6 +556,7 @@ export function mountMathOne() {
     };
     reveal.onclick = () => {
       r.revealed = true;
+      if (!r.finished) document.dispatchEvent(new Event('study:practice-finish'));
       r.finished ??= Date.now();
       update();
       solution.scrollIntoView({ block: 'nearest' });
@@ -616,6 +619,7 @@ export function mountMathOne() {
         const original = record && !record.retake;
         const prior = original ? p.items.map((q, j) => points(record, j, q.answer, q.steps)) : [];
         const complete = original && p.items.every((_,j) => j < 16 || !record.answers[j]?.trim() || record.reviewed.includes(j));
+        document.dispatchEvent(new Event('study:exam-start'));
         state.exams[p.id] = {
           ...begin(), retake: !!record,
           firstScore: complete ? total(prior) : record?.firstScore,
@@ -654,6 +658,7 @@ export function mountMathOne() {
 
   function finish() {
     if (!running() || !store.current()) return;
+    document.dispatchEvent(new Event('study:exam-finish'));
     attempt().submitted = true;
     reviewing = false;
     const dialog = get('confirm') as HTMLDialogElement;
