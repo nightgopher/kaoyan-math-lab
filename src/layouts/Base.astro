@@ -27,7 +27,7 @@ const current = ['lesson','course','labs','formulas','sprint','english','politic
   <link rel="icon" href={base+'favicon.svg'} type="image/svg+xml">
   <link rel="manifest" href={base+'manifest.webmanifest'}>
   <meta name="theme-color" content="#2454bd">
-  {!android && !['notes','sync','search','review','404'].includes(path) && <script is:inline defer src={base+'study-stats.js'} data-page={Astro.url.pathname}></script>}
+  {!android && !['notes','sync','search','review','404'].includes(path) && <script is:inline defer src={base+'study-stats.js?v=2'} data-page={Astro.url.pathname}></script>}
 </head>
 <body class:list={{desk:!path,focused:focus}}>
 <a class="skip" href="#main">跳到主要内容</a>
@@ -54,7 +54,7 @@ const current = ['lesson','course','labs','formulas','sprint','english','politic
 <footer class="footer" data-pagefind-ignore>
   <span>燕园自习室 · <a href={base+'sync/'}>数据同步与备份</a></span>
   <span><a href={base+'math1/'}>数一套卷</a>　<a href={base+'sprint/'}>高数速成</a></span>
-  {!android && <small>匿名统计课程访问与练习次数，不采集答案和成绩。</small>}
+  {!android && <small>匿名统计课程访问与练习次数，不采集答案和成绩。<a href="https://hwj123hwj.asia/analytics-settings/">统计设置</a></small>}
 </footer>
 <script>
   import { yearReturn } from '../lib/annual';

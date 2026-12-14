@@ -3,11 +3,17 @@
 (() => {
   const hostname = 'math.hwj123hwj.asia';
   const website = '49862c10-c36c-4f8f-a0de-4466f3a09fca';
-  if (location.hostname !== hostname || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+  function excluded() {
+    try {
+      return (document.cookie || '').split(';').some(part => part.trim() === '__Secure-hwj_stats_off=1');
+    } catch { return true; }
+  }
+  if (location.hostname !== hostname || excluded() || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
   const url = document.currentScript?.dataset.page;
   if (!url) return;
   let disabled = false;
   async function send(name, topic) {
+    if (excluded()) disabled = true; // A setting changed in a different tab.
     if (disabled || navigator.onLine === false) return;
     try {
       const payload = {hostname, website, url, title:document.title, language:navigator.language};
